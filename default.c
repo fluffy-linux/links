@@ -742,22 +742,29 @@ struct driver_param *get_driver_param(unsigned char *n)
 
 unsigned char *dp_rd(struct option *o, unsigned char *c)
 {
-	unsigned char *n, *param, *cp;
+	unsigned char *n, *param, *cp, *shell;
 	struct driver_param *dp;
 	if (!(n = get_token(&c))) goto err;
 	if (!(param = get_token(&c))) {
 		mem_free(n);
 		goto err;
 	}
-	if (!(cp = get_token(&c))) {
+	if (!(shell = get_token(&c))){
 		mem_free(n);
 		mem_free(param);
 		goto err;
 	}
+	if (!(cp = get_token(&c))) {
+		mem_free(n);
+		mem_free(param);
+		mem_free(shell);
+		goto err;
+	}
 	dp=get_driver_param(n);
 	dp->codepage=get_cp_index(cp);
-	if (dp->param)mem_free(dp->param);
+	if (dp->param) mem_free(dp->param);
 	dp->param=param;
+	dp->shell=shell;
 	mem_free(cp);
 	mem_free(n);
 	return NULL;
@@ -774,6 +781,8 @@ void dp_wr(struct option *o, unsigned char **s, int *l)
 		add_quoted_to_str(s, l, dp->name);
 		add_to_str(s, l, " ");
 		add_quoted_to_str(s, l, (dp->param) ? (dp->param) : (unsigned char*)"");
+		add_to_str(s, l, " ");
+		add_quoted_to_str(s, l, dp->shell);
 		add_to_str(s, l, " ");
 		add_to_str(s, l, get_cp_mime_name(dp->codepage));
 	}
@@ -981,7 +990,10 @@ void end_config(void)
 {
 	struct driver_param *dp;
 	foreach(dp,driver_params)
+	{
 		if (dp->param)mem_free(dp->param);
+		if (dp->shell)mem_free(dp->shell);
+	}
 	free_list(driver_params);
 	if (links_home) mem_free(links_home);
 }
@@ -994,6 +1006,8 @@ unsigned char ggr_display[MAX_STR_LEN] = "";
 int anonymous = 0;
 
 unsigned char system_name[MAX_STR_LEN];
+
+unsigned char default_target[MAX_STR_LEN] ="";
 
 unsigned char *links_home = NULL;
 int first_use = 0;
@@ -1019,7 +1033,7 @@ long image_cache_size = 1048576;
 int enable_html_tables = 1;
 int enable_html_frames = 1;
 
-struct document_setup dds = { 0, 0, 1, 1, 0, 3, 0, 0, 0, 18, 1, 100 };
+struct document_setup dds = { 0, 0, 1, 1, 0, 3, 0, 0, 0, 18, 1, 100, 0 };
 
 struct rgb default_fg = { 191, 191, 191 };
 struct rgb default_bg = { 0, 0, 0 };
@@ -1075,6 +1089,7 @@ struct option links_options[] = {
 	{1, set_cmd, NULL, NULL, 0, 0, &ggr, NULL, "g"},
 	{1, unset_cmd, NULL, NULL, 0, 0, &ggr, NULL, "no-g"},
 	{1, setstr_cmd, NULL, NULL, 0, MAX_STR_LEN, &ggr_drv, NULL, "driver"},
+	{1, setstr_cmd, NULL, NULL, 0, MAX_STR_LEN, &default_target, NULL, "target"},
 	{1, setstr_cmd, NULL, NULL, 0, MAX_STR_LEN, &ggr_mode, NULL, "mode"},
 	{1, setstr_cmd, NULL, NULL, 0, MAX_STR_LEN, &ggr_display, NULL, "display"},
 	{1, gen_cmd, num_rd, NULL, 0, MAXINT, &base_session, NULL, "base-session"},
@@ -1155,6 +1170,7 @@ struct option html_options[] = {
 	{1, gen_cmd, num_rd, num_wr, 0, 1, &dds.num_links, "html_numbered_links", "html-numbered-links"},
 	{1, gen_cmd, num_rd, num_wr, 0, 1, &dds.table_order, "html_table_order", "html-table-order"},
 	{1, gen_cmd, num_rd, num_wr, 0, 1, &dds.auto_refresh, "html_auto_refresh", "html-auto-refresh"},
+	{1, gen_cmd, num_rd, num_wr, 0, 1, &dds.target_in_new_window, "html_target_in_new_window", "html-target-in-new-window"},
 	{1, gen_cmd, num_rd, num_wr, 0, 9, &dds.margin, "html_margin", "html-margin"},
 	{1, gen_cmd, num_rd, num_wr, 1, 999, &dds.font_size, "html_font_size", "html-user-font-size"},
 	{0, NULL, NULL, NULL, 0, 0, NULL, NULL, NULL},

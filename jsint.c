@@ -1449,6 +1449,11 @@ void js_upcall_clear_window(void *data)
 	/* no jsint_destroy context or so here, it's called automatically from reinit_f_data_c */
 	/*
 	zatim jsem to zrusil ... tahle funkce musi byt volana pres timer, takhle je to uplne blbe a spadne to pri kazdem volani -- Mikulas
+
+	to je <|>vina, v komentari je jasne napsano, ze tahle fce musi byt volana ze select loop, takze to nema co padat -- Brain
+
+	no prave!! ze select smycky == z timeru. Z javascriptu to volat nemuzes, protoze to pod sebou ten kontext javascriptu smaze, a ten interpret spadne, protoze jeho kontext uz nebude existovat. -- Mikulas
+
 	reinit_f_data_c(fd);
 	*/
 }

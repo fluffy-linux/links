@@ -1,4 +1,4 @@
-CFLAGS=-g -Wall
+CFLAGS=-g -Wall -O2
 LDFLAGS=
 
 all: improcess genps pbm2png clip generate_font arrow

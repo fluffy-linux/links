@@ -566,7 +566,10 @@ int load_url(unsigned char *url, unsigned char * prev_url, struct status *stat, 
 	if (stat) stat->state = S_OUT_OF_MEM, stat->prev_error = 0;
 	if (no_cache <= NC_CACHE && !find_in_cache(url, &e) && !e->incomplete) {
 		if (!http_bugs.aggressive_cache) {
-			if (e->expire_time && e->expire_time < time(NULL)) goto skip_cache;
+			if (e->expire_time && e->expire_time < time(NULL)) {
+				if (no_cache < NC_IF_MOD) no_cache = NC_IF_MOD;
+				goto skip_cache;
+			}
 		}
 		if (stat) {
 			stat->ce = e;
@@ -611,7 +614,7 @@ int load_url(unsigned char *url, unsigned char * prev_url, struct status *stat, 
 	c->prev_url = stracpy(prev_url);
 	c->running = 0;
 	c->prev_error = 0;
-	c->from = no_cache >= NC_RELOAD || !e || e->frag.next == &e->frag || ((struct fragment *)e->frag.next)->offset ? 0 : ((struct fragment *)e->frag.next)->length;
+	c->from = no_cache >= NC_IF_MOD || !e || e->frag.next == &e->frag || ((struct fragment *)e->frag.next)->offset ? 0 : ((struct fragment *)e->frag.next)->length;
 	memset(c->pri, 0, sizeof c->pri);
 	c->pri[pri] = 1;
 	c->no_cache = no_cache;

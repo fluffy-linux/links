@@ -783,6 +783,7 @@ void pm_set_window_title(struct graphics_device *dev, unsigned char *title)
 	struct title_set w;
 	w.win = pm_win(dev);
 	w.text = convert_string(ct, title, strlen(title), NULL);
+	clr_white(w.text);
 	pm_send_msg(MSG_SET_WINDOW_TITLE, &w);
 	pm_unlock;
 	mem_free(w.text);
@@ -1040,6 +1041,7 @@ struct graphics_driver pmshell_driver = {
 	dummy_block,
 	dummy_unblock,
 	pm_set_window_title,
+	NULL, /* exec */
 	0,			/* depth */
 	0, 0,			/* x, y */
 	0,			/* flags */

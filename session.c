@@ -996,7 +996,8 @@ void create_new_frames(struct f_data_c *fd, struct frameset_desc *fs, struct doc
 				add_to_list(*(struct list_head *)fd->loc->subframes.prev, loc);
 				loc->parent = fd->loc;
 				loc->name = stracpy(frm->name);
-				loc->url = stracpy(frm->url);
+				if ((loc->url = stracpy(frm->url)))
+					nfdc->goto_position = extract_position(loc->url);
 			}
 			nfdc->xp = xp; nfdc->yp = yp;
 			nfdc->xw = frm->xw;
@@ -1442,6 +1443,7 @@ struct f_data_c *new_main_location(struct session *ses)
 	reinit_f_data_c(ses->screen);
 	ses->screen->loc = loc;
 	ses->screen->vs = loc->vs;
+	if (ses->wanted_framename) loc->name=ses->wanted_framename, ses->wanted_framename=NULL;
 	return ses->screen;
 }
 
@@ -1455,13 +1457,17 @@ struct f_data_c *copy_location_and_replace_frame(struct session *ses, struct f_d
 	return fd;
 }
 
+/* vrati frame prislusici danemu targetu
+   pokud takovy frame nenajde, vraci NULL
+ */
 struct f_data_c *find_frame(struct session *ses, unsigned char *target, struct f_data_c *base)
 {
 	struct f_data_c *f, *ff;
-	if (!target || !*target) return NULL;
 	if (!base) base = ses->screen;
-	if (!strcasecmp(target, "_top") || !strcasecmp(target, "_blank"))
-		/* "_blank" sucks. Do not automatically open new windows */
+	if (!target || !*target) return base;
+	if (!strcasecmp(target, "_blank"))
+		return NULL;  /* open in new window */
+	if (!strcasecmp(target, "_top"))
 		return ses->screen;
 	if (!strcasecmp(target, "_self")) return base;
 	if (!strcasecmp(target, "_parent")) {
@@ -1502,7 +1508,7 @@ void ses_go_forward(struct session *ses, int plain, int refresh)
 	struct location *cl;
 	struct f_data_c *fd;
 	if (ses->search_word) mem_free(ses->search_word), ses->search_word = NULL;
-	if ((fd = find_frame(ses, ses->wtd_target, ses->wtd_target_base))) {
+	if ((fd = find_frame(ses, ses->wtd_target, ses->wtd_target_base))&&fd!=ses->screen) {
 		cl = NULL;
 		if (refresh && fd->loc && !strcmp(fd->loc->url, ses->rq->url)) cl = cur_loc(ses);
 		fd = copy_location_and_replace_frame(ses, fd);
@@ -1726,7 +1732,11 @@ void vysad_okno(struct session *ses, unsigned char *ct, struct assoc *a, int n)
 	struct dialog *d;
 	struct memory_list *ml;
 
-	if (!(d = mem_alloc(sizeof(struct dialog) + (n+3+(!anonymous)) * sizeof(struct dialog_item)))) return;
+	if (!(d = mem_alloc(sizeof(struct dialog) + (n+3+(!anonymous)) * sizeof(struct dialog_item)))) {
+		mem_free(a);
+		mem_free(ct);
+		return;
+	}
 	memset(d, 0, sizeof(struct dialog) + (n+3+(!anonymous)) * sizeof(struct dialog_item));
 	d->title = TEXT(T_WHAT_TO_DO);
 	d->fn = vysad_dvere;
@@ -1809,7 +1819,8 @@ void ses_go_to_2nd_state(struct session *ses)
 	}
 	if (ses->tq) {
 		ses_abort_1st_state_loading(ses);
-		if (n)mem_free(a);
+		if (n) mem_free(a);
+		if (ct) mem_free(ct);
 		return;
 	}
 	(ses->tq = ses->rq)->upcall = NULL;
@@ -1916,7 +1927,7 @@ void goto_url_f(struct session *ses, void (*state2)(struct session *), unsigned 
 	mem_free(u);
 }
 
-/* this doesn't send rederer */
+/* this doesn't send referer */
 void goto_url(struct session *ses, unsigned char *url)
 {
 	goto_url_f(ses, NULL, url, NULL, NULL, -1, 0, 1, 0);
@@ -2046,26 +2057,42 @@ struct session *create_session(struct window *win)
 	return ses;
 }
 
-void *create_session_info(int cp, unsigned char *url, int *ll)
+/* vyrobi retezec znaku, ktery se posilaj skrz unix domain socket hlavni instanci 
+   prohlizece
+   cp=cislo session odkud se ma kopirovat (kdyz se klikne na "open new window")
+   url=url kam se ma jit (v pripade kliknuti na "open link in new window" nebo pusteni linksu z prikazove radky s url)
+   framename=jmeno ramu, ktery se vytvori
+
+   vraci sekvenci bytu a delku
+ */
+void *create_session_info(int cp, unsigned char *url, unsigned char *framename, int *ll)
 {
 	int l = strlen(url);
+	int l1 = framename?strlen(framename):0;
 	int *i;
-	*ll = 2 * sizeof(int) + l;
-	if (!(i = mem_alloc(2 * sizeof(int) + l))) return NULL;
+	if (framename&&!strcmp(framename,"_blank")) l1=0;
+	*ll = 3 * sizeof(int) + l + l1;
+	if (!(i = mem_alloc(3 * sizeof(int) + l + l1))) return NULL;
 	i[0] = cp;
 	i[1] = l;
-	memcpy(i + 2, url, l);
+	i[2] = l1;
+	memcpy(i + 3, url, l);
+	if (l1) memcpy((unsigned char*)(i + 3) + l, framename, l1);
 	return i;
 }
 
+/* dostane data z create_session_info a nainicializuje podle nich session
+   vraci -1 pokud jsou data vadna
+ */
 int read_session_info(struct session *ses, void *data, int len)
 {
 	unsigned char *h;
-	int cpfrom, sz;
+	int cpfrom, sz, sz1;
 	struct session *s;
-	if (len < 2 * sizeof(int)) return -1;
+	if (len < 3 * sizeof(int)) return -1;
 	cpfrom = *(int *)data;
 	sz = *((int *)data + 1);
+	sz1= *((int *)data + 2);
 	foreach(s, sessions) if (s->id == cpfrom) {
 		if (!list_empty(s->history)) {
 			struct location *loc = s->history.next;
@@ -2073,11 +2100,22 @@ int read_session_info(struct session *ses, void *data, int len)
 		}
 		return 0;
 	}
+	if (sz1) {
+		unsigned char *tgt;
+		if (len<3*sizeof(int)+sz+sz1) goto bla;
+		if ((tgt=mem_alloc(sz1+1))) {
+			memcpy(tgt, (unsigned char*)((int*)data+3)+sz,sz1);
+			tgt[sz1]=0;
+			if (ses->wanted_framename) mem_free(ses->wanted_framename), ses->wanted_framename=NULL;
+			ses->wanted_framename=tgt;
+		}
+	}
+	bla:
 	if (sz) {
 		char *u, *uu;
-		if (len < 2 * sizeof(int) + sz) return 0;
+		if (len < 3 * sizeof(int) + sz) return 0;
 		if ((u = mem_alloc(sz + 1))) {
-			memcpy(u, (int *)data + 2, sz);
+			memcpy(u, (int *)data + 3, sz);
 			u[sz] = 0;
 			uu = decode_url(u);
 			goto_url(ses, uu);
@@ -2111,6 +2149,7 @@ void destroy_session(struct session *ses)
 	if (ses->last_search_word) mem_free(ses->last_search_word);
 	if (ses->imgmap_href_base) mem_free(ses->imgmap_href_base);
 	if (ses->imgmap_target_base) mem_free(ses->imgmap_target_base);
+	if (ses->wanted_framename) mem_free(ses->wanted_framename);
 
 	release_object(&ses->tq);
 	if (ses->tq_prog) mem_free(ses->tq_prog);

@@ -135,8 +135,9 @@ Dmitry Pinchukov <dpinch@mail.ru>
 Taniel Kirikal <taniel@colleduc.ee>
 	Estonian translation
 
-zas@norz.org
+zas <zas@norz.org>
 	Updated French translation
+	Table frame and rules when no border attribute present
 
 Oleg Belousov <strijar@urai.ru>
 	"Ignore charset info sent by server" is saved din config file
@@ -230,7 +231,7 @@ Simen Graaten <simeng@slarkware.com>
 Miroslav Rudisin <miero@atrey.karlin.mff.cuni.cz>:
 	Updated Slovak translation
 
-Varga Balázs <vinnui@broadband.hu>
+Varga Balázs <vinnui@broadband.hu>, <vinnui@ent.hu>
 	Updated Hungarian translation
 
 Denis Lackovic <delacko@fly.srk.fer.hr>
@@ -281,4 +282,8 @@ Daniel Berlin <dan@cgsoftware.com>
 Thomas Klausner <tk@giga.or.at>
 	Support for 16-bit 565 RGB big endian
 	Fix for 24-bit RGB big endian
+
+Strahinya Radich <mr99164@alas.matf.bg.ac.yu>
+	Serbian translation
+	Serbian Cyrillic letters
 

@@ -484,6 +484,7 @@ struct graphics_driver directfb_driver =
   dummy_block,
   dummy_unblock,
   NULL,	 /*  set_title  */
+  NULL,	 /*  exec	*/
   0,	 /*  depth      */
   0, 0,	 /*  size       */
   0,     /*  flags      */

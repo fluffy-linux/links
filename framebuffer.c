@@ -1507,6 +1507,7 @@ struct graphics_driver fb_driver={
 	fb_block,
 	fb_unblock,
 	NULL,	/* set_title */
+	NULL, /* exec */
 	0,				/* depth (filled in fb_init_driver function) */
 	0, 0,				/* size (in X is empty) */
 	GD_DONT_USE_SCROLL,		/* flags */

@@ -311,7 +311,7 @@ void http_send_header(struct connection *c)
 		skip:;
 	}
 	if (c->no_cache >= NC_PR_NO_CACHE) add_to_str(&hdr, &l, "Pragma: no-cache\r\nCache-Control: no-cache\r\n");
-	if (c->from) {
+	if (c->from && c->no_cache < NC_IF_MOD) {
 		add_to_str(&hdr, &l, "Range: bytes=");
 		add_num_to_str(&hdr, &l, c->from);
 		add_to_str(&hdr, &l, "-\r\n");
@@ -583,7 +583,9 @@ void http_got_header(struct connection *c, struct read_buffer *rb)
 		http_end_request(c);
 		return;
 	}
+	if (e->redirect) mem_free(e->redirect), e->redirect = NULL;
 	if (h == 301 || h == 302 || h == 303) {
+		if (h == 302 && !e->expire_time) e->expire_time = 1;
 		if ((d = parse_http_header(e->head, "Location", NULL))) {
 			if (e->redirect) mem_free(e->redirect);
 			e->redirect = d;

@@ -28,9 +28,9 @@
 #ifndef _LINKS_H
 #define _LINKS_H
 
-#define LINKS_COPYRIGHT "(C) 1999 - 2002 Mikulas Patocka\n(C) 2000 - 2002 Petr Kulhavy, Karel Kulhavy, Martin Pergel"
-#define LINKS_COPYRIGHT_8859_1 "(C) 1999 - 2002 Mikulás Patocka\n(C) 2000 - 2002 Petr Kulhavý, Karel Kulhavý, Martin Pergel"
-#define LINKS_COPYRIGHT_8859_2 "(C) 1999 - 2002 Mikulá¹ Patoèka\n(C) 2000 - 2002 Petr Kulhavý, Karel Kulhavý, Martin Pergel"
+#define LINKS_COPYRIGHT "(C) 1999 - 2003 Mikulas Patocka\n(C) 2000 - 2003 Petr Kulhavy, Karel Kulhavy, Martin Pergel"
+#define LINKS_COPYRIGHT_8859_1 "(C) 1999 - 2003 Mikulás Patocka\n(C) 2000 - 2003 Petr Kulhavý, Karel Kulhavý, Martin Pergel"
+#define LINKS_COPYRIGHT_8859_2 "(C) 1999 - 2003 Mikulá¹ Patoèka\n(C) 2000 - 2003 Petr Kulhavý, Karel Kulhavý, Martin Pergel"
 
 #ifndef __EXTENSIONS__
 #define __EXTENSIONS__
@@ -744,7 +744,7 @@ int is_safe_in_shell(unsigned char);
 void check_shell_security(unsigned char **);
 void block_stdin(void);
 void unblock_stdin(void);
-int exe(char *);
+int exe(char *, int);
 int resize_window(int, int);
 int can_resize_window(int);
 int can_open_os_shell(int);
@@ -756,6 +756,7 @@ void prealloc_truncate(int, int);
 #else
 static inline void prealloc_truncate(int x, int y) {}
 #endif
+void os_cfmakeraw(struct termios *t);
 
 /* memory.c */
 
@@ -1341,6 +1342,15 @@ struct graphics_driver{
 	void (*set_title)(struct graphics_device *dev, unsigned char *title);
 		/* set window title. title is in utf-8 encoding -- you should recode it to device charset */
 		/* if device doesn't support titles (svgalib, framebuffer), this should be NULL, not empty function ! */
+	
+	int (*exec)(unsigned char *command, int flag); 
+		/* -if !NULL executes command on this graphics device, 
+		   -if NULL links uses generic (console) command executing 
+		    functions
+		   -return value is the same as of the 'system' syscall 
+		   -if flag is !0, run command in separate shell
+		    else run command directly
+		 */
 
 	int depth; /* Data layout 
 		    * depth
@@ -1376,6 +1386,14 @@ struct graphics_driver{
 	int x, y;	/* size of screen. only for drivers that use virtual devices */
 	int flags;	/* GD_xxx flags */
 	int codepage;
+	unsigned char *shell;  
+		/* -if exec is NULL string is unused
+	 	   -otherwise this string describes shell to be executed by the 
+		    exec function, the '%' char means string to be executed
+		   -shell cannot be NULL
+		   -if exec is !NULL and shell is empty, exec should use some 
+ 		    default shell (e.g. "xterm -e %")
+		*/
 };
 
 #define GD_DONT_USE_SCROLL	1
@@ -2077,6 +2095,7 @@ struct document_setup {
 	int font_size;
 	int display_images;
 	int image_scale;
+	int target_in_new_window;
 };
 
 
@@ -2574,7 +2593,7 @@ struct location {
 	struct location *next;
 	struct location *prev;
 	struct location *parent;
-	unsigned char *name;
+	unsigned char *name;	/* frame name */
 	unsigned char *url;
 	unsigned char *prev_url;   /* allocated string with referrer */
 	struct list_head subframes;	/* struct location */
@@ -2628,6 +2647,7 @@ struct session {
 	void (*wtd)(struct session *);
 	unsigned char *wtd_target;
 	struct f_data_c *wtd_target_base;
+	unsigned char *wanted_framename;
 	int wtd_refresh;
 	unsigned char *goto_position;
 	struct document_setup ds;
@@ -2688,7 +2708,7 @@ void start_download(struct session *, unsigned char *);
 void abort_all_downloads(void);
 void display_download(struct terminal *, struct download *, struct session *);
 int create_download_file(struct terminal *, unsigned char *, int);
-void *create_session_info(int, unsigned char *, int *);
+void *create_session_info(int, unsigned char *, unsigned char *, int *);
 void win_func(struct window *, struct event *, int);
 void goto_url_f(struct session *, void (*)(struct session *), unsigned char *, unsigned char *, struct f_data_c *, int, int, int, int);
 void goto_url(struct session *, unsigned char *);
@@ -2701,6 +2721,8 @@ void reload(struct session *, int);
 void destroy_session(struct session *);
 void destroy_location(struct location *);
 void ses_destroy_defered_jump(struct session *ses);
+struct f_data_c *find_frame(struct session *ses, unsigned char *target, struct f_data_c *base);
+
 
 /* Information about the current document */
 unsigned char *get_current_url(struct session *, unsigned char *, size_t);
@@ -3627,6 +3649,9 @@ struct refresh_param {
 void free_menu(struct menu_item *);
 void do_select_submenu(struct terminal *, struct menu_item *, struct session *);
 
+void clr_white(unsigned char *name);
+void clr_spaces(unsigned char *name);
+
 /* html_r.c */
 
 extern int g_ctrl_num;
@@ -3750,6 +3775,8 @@ extern unsigned char ggr_drv[MAX_STR_LEN];
 extern unsigned char ggr_mode[MAX_STR_LEN];
 extern unsigned char ggr_display[MAX_STR_LEN];
 
+extern unsigned char default_target[MAX_STR_LEN];
+
 unsigned char *parse_options(int, unsigned char *[]);
 void init_home(void);
 void load_config(void);
@@ -3765,6 +3792,7 @@ struct driver_param {
 	struct driver_param *prev;
 	int codepage;
 	unsigned char *param;
+	unsigned char *shell;
 	unsigned char name[1];
 };
 

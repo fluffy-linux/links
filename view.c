@@ -5,6 +5,9 @@
 
 #include "links.h"
 
+void open_in_new_window(struct terminal *term, void (*xxx)(struct terminal *, void (*)(struct terminal *, unsigned char *, unsigned char *), struct session *ses), struct session *ses);
+void send_open_in_new_xterm_target(struct terminal *term, void (*open_window)(struct terminal *term, unsigned char *, unsigned char *), struct session *ses);
+
 struct view_state *create_vs(void)
 {
 	struct view_state *vs;
@@ -225,6 +228,7 @@ void sort_links(struct f_data *f)
 		int p, q, j;
 		struct link *link = &f->links[i];
 		if (!link->n) {
+			if (d_opt->num_links) continue;
 			if (link->where) mem_free(link->where);
 			if (link->target) mem_free(link->target);
 			if (link->where_img) mem_free(link->where_img);
@@ -1580,20 +1584,31 @@ int enter(struct session *ses, struct f_data_c *f, int a)
 #endif
 			if (strlen(u) >= 4 && !casecmp(u, "MAP@", 4))
 				goto_imgmap(ses, u + 4, stracpy(u + 4), stracpy(link->target));
-			else goto_url_f(
-				ses, 
-				NULL,
-				u, 
-				link->target, 
-				f, 
-				(link->type==L_BUTTON&&link->form&&link->form->type==FC_SUBMIT)?link->form->form_num:-1, 
+			else 
+			{
+				if (ses->ds.target_in_new_window && link->target && *link->target && !find_frame(ses, link->target, f)&&can_open_in_new(ses->term))	/* open in new window */
+				{
+					if (ses->wtd_target) mem_free(ses->wtd_target);
+					ses->wtd_target=stracpy(link->target);
+					open_in_new_window(ses->term,send_open_in_new_xterm_target, ses);
+					mem_free(ses->wtd_target), ses->wtd_target=NULL;
+				}
+				else
+					goto_url_f(
+					ses, 
+					NULL,
+					u, 
+					link->target, 
+					f, 
+					(link->type==L_BUTTON&&link->form&&link->form->type==FC_SUBMIT)?link->form->form_num:-1, 
 #ifdef JS
-				(s&&(/*s->keyup_code||s->keydown_code||s->keypress_code||s->change_code||s->blur_code||s->focus_code||s->move_code||s->over_code||s->out_code||*/s->down_code||s->up_code||s->click_code||s->dbl_code))||has_onsubmit
+					(s&&(/*s->keyup_code||s->keydown_code||s->keypress_code||s->change_code||s->blur_code||s->focus_code||s->move_code||s->over_code||s->out_code||*/s->down_code||s->up_code||s->click_code||s->dbl_code))||has_onsubmit
 #else
-				0
+					0
 #endif
-				,0,0
-			);
+					,0,0
+					);
+			}
 			mem_free(u);
 			return 2;
 		}
@@ -2695,6 +2710,35 @@ void send_open_in_new_xterm(struct terminal *term, void (*open_window)(struct te
 	}
 }
 
+/* open a link in a new xterm, pass target frame name */
+void send_open_in_new_xterm_target(struct terminal *term, void (*open_window)(struct terminal *term, unsigned char *, unsigned char *), struct session *ses)
+{
+        struct f_data_c *fd = current_frame(ses);
+        if (!fd) return;
+        if (fd->vs->current_link == -1) return;
+        if (ses->dn_url) mem_free(ses->dn_url);
+        if ((ses->dn_url = get_link_url(ses, fd, &fd->f_data->links[fd->vs->current_link], NULL))) {
+		unsigned char *params;
+		unsigned char *enc_url= encode_url(ses->dn_url);
+		if (ses->wtd_target&&*ses->wtd_target)
+		{
+			unsigned char *tgt=stracpy(ses->wtd_target);
+
+			check_shell_security(&tgt);
+			params=stracpy("-target ");
+			add_to_strn(&params, tgt);
+			add_to_strn(&params," ");
+			add_to_strn(&params, enc_url);
+			mem_free(enc_url);
+			mem_free(tgt);
+		}
+		else
+			params=enc_url;
+		open_window(term, path_to_exe, params);
+		mem_free(params);
+	}
+}
+
 void send_open_new_xterm(struct terminal *term, void (*open_window)(struct terminal *, unsigned char *, unsigned char *), struct session *ses)
 {
 	int l;
@@ -2989,6 +3033,141 @@ unsigned char *print_current_linkx(struct f_data_c *fd, struct terminal *term)
 	return m;
 }
 
+/* jako print_current_linkx, ale vypisuje vice informaci o obrazku
+   pouziva se v informacich o dokumentu
+ */
+unsigned char *print_current_linkx_plus(struct f_data_c *fd, struct terminal *term)
+{
+	int ll = 0;
+	struct link *l;
+	unsigned char *m;
+	if (!fd || !fd->vs || !fd->f_data) return NULL;
+	if (fd->vs->current_link == -1 || fd->vs->current_link >= fd->f_data->nlinks || fd->f_data->frame_desc) return NULL;
+	l = &fd->f_data->links[fd->vs->current_link];
+	if (l->type == L_LINK) {
+		unsigned char *spc;
+		m=init_str();
+		ll=0;
+		if (l->where && strlen(l->where) >= 4 && !casecmp(l->where, "MAP@", 4)) {
+			add_to_str(&m, &ll, _(TEXT(T_USEMAP), term));
+			add_to_str(&m, &ll, " ");
+			add_to_str(&m, &ll, l->where + 4);
+		}
+		else if (l->where) {
+			add_to_str(&m, &ll, l->where);
+		}
+		spc = print_js_event_spec(l->js_event);
+		if (spc&&*spc)
+		{
+			add_to_str(&m, &ll, "\n");
+			add_to_str(&m, &ll, _(TEXT(T_JAVASCRIPT), term));
+			add_to_str(&m, &ll, ": ");
+			add_to_str(&m, &ll, spc);
+		}
+		if (spc) mem_free(spc);
+		if (l->where_img) {
+			add_to_str(&m, &ll, "\n");
+			add_to_str(&m, &ll, _(TEXT(T_IMAGE), term));
+			add_to_str(&m, &ll, ": src='");
+			add_to_str(&m, &ll, l->where_img);
+			add_to_str(&m, &ll, "'");
+
+			if (l->img_alt)
+			{
+				unsigned char *txt;
+				struct conv_table* ct;
+
+				add_to_str(&m, &ll, " alt='");
+				ct=get_translation_table(fd->f_data->cp,fd->f_data->opt.cp);
+				txt = convert_string(ct, l->img_alt, strlen(l->img_alt), &fd->f_data->opt);
+				add_to_str(&m, &ll, txt);
+				add_to_str(&m, &ll, "'");
+				mem_free(txt);
+			}
+#ifdef G
+			if (F&&l->obj)
+			{
+				add_to_str(&m, &ll, " size='");
+				add_num_to_str(&m, &ll, l->obj->xw);
+				add_to_str(&m, &ll, "x");
+				add_num_to_str(&m, &ll, l->obj->yw);
+				add_to_str(&m, &ll, "'");
+			}
+#endif
+			goto p;
+		}
+		goto p;
+	}
+	if (!l->form) return NULL;
+	if (l->type == L_BUTTON) {
+		if (l->form->type == FC_BUTTON){
+			unsigned char *n;
+			unsigned char *txt;
+			m = init_str();
+			ll=0;
+			add_to_str(&m, &ll, _(TEXT(T_BUTTON), term));
+			if (!l->js_event) goto p;
+			add_to_str(&m, &ll, " ");
+			n=print_js_event_spec(l->js_event);
+			if (fd->f_data)
+			{
+				struct conv_table* ct;
+		
+				ct=get_translation_table(fd->f_data->cp,fd->f_data->opt.cp);
+				txt=convert_string(ct,n,strlen(n),NULL);
+				mem_free(n);
+			}
+			else
+				txt=n;
+			add_to_str(&m, &ll, txt);
+			mem_free(txt);
+			goto p;
+		}
+		if (l->form->type == FC_RESET) {
+			m = stracpy(_(TEXT(T_RESET_FORM), term));
+			goto p;
+		}
+		if (!l->form->action) return NULL;
+		m = init_str();
+		ll = 0;
+		if (l->form->method == FM_GET) add_to_str(&m, &ll, _(TEXT(T_SUBMIT_FORM_TO), term));
+		else add_to_str(&m, &ll, _(TEXT(T_POST_FORM_TO), term));
+		add_to_str(&m, &ll, " ");
+		add_to_str(&m, &ll, l->form->action);
+		goto p;
+	}
+	if (l->type == L_CHECKBOX || l->type == L_SELECT || l->type == L_FIELD || l->type == L_AREA) {
+		m = init_str();
+		ll = 0;
+		if (l->form->type == FC_RADIO) add_to_str(&m, &ll, _(TEXT(T_RADIO_BUTTON), term));
+		else if (l->form->type == FC_CHECKBOX) add_to_str(&m, &ll, _(TEXT(T_CHECKBOX), term));
+		else if (l->form->type == FC_SELECT) add_to_str(&m, &ll, _(TEXT(T_SELECT_FIELD), term));
+		else if (l->form->type == FC_TEXT) add_to_str(&m, &ll, _(TEXT(T_TEXT_FIELD), term));
+		else if (l->form->type == FC_TEXTAREA) add_to_str(&m, &ll, _(TEXT(T_TEXT_AREA), term));
+		else if (l->form->type == FC_FILE) add_to_str(&m, &ll, _(TEXT(T_FILE_UPLOAD), term));
+		else if (l->form->type == FC_PASSWORD) add_to_str(&m, &ll, _(TEXT(T_PASSWORD_FIELD), term));
+		else {
+			mem_free(m);
+			return NULL;
+		}
+		if (l->form->name && l->form->name[0]) add_to_str(&m, &ll, ", "), add_to_str(&m, &ll, _(TEXT(T_NAME), term)), add_to_str(&m, &ll, " "), add_to_str(&m, &ll, l->form->name);
+		if ((l->form->type == FC_CHECKBOX || l->form->type == FC_RADIO) && l->form->default_value && l->form->default_value[0]) add_to_str(&m, &ll, ", "), add_to_str(&m, &ll, _(TEXT(T_VALUE), term)), add_to_str(&m, &ll, " "), add_to_str(&m, &ll, l->form->default_value);
+		                       /* pri enteru se bude posilat vzdycky   -- Brain */
+		if (l->type == L_FIELD && !has_form_submit(fd->f_data, l->form)  && l->form->action) {
+			add_to_str(&m, &ll, ", ");
+			add_to_str(&m, &ll, _(TEXT(T_HIT_ENTER_TO), term));
+			add_to_str(&m, &ll, " ");
+			if (l->form->method == FM_GET) add_to_str(&m, &ll, _(TEXT(T_SUBMIT_TO), term));
+			else add_to_str(&m, &ll, _(TEXT(T_POST_TO), term));
+			add_to_str(&m, &ll, " ");
+			add_to_str(&m, &ll, l->form->action);
+		}
+		goto p;
+	}
+	p:
+	return m;
+}
+
 unsigned char *print_current_link(struct session *ses)
 {
 	return print_current_linkx(current_frame(ses), ses->term);
@@ -3065,7 +3244,7 @@ void loc_msg(struct terminal *term, struct location *lo, struct f_data_c *frame)
 		}
 #endif
 	}
-	if ((a = print_current_linkx(frame, term))) {
+	if ((a = print_current_linkx_plus(frame, term))) {
 		add_to_str(&s, &l, "\n\n");
 		add_to_str(&s, &l, _(TEXT(T_LINK), term));
 		add_to_str(&s, &l, ": ");

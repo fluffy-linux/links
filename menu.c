@@ -637,7 +637,7 @@ void javascript_options(struct terminal *term, void *xxx, struct session *ses)
 
 #endif
 
-unsigned char *http_labels[] = { TEXT(T_USE_HTTP_10), TEXT(T_ALLOW_SERVER_BLACKLIST), TEXT(T_BROKEN_302_REDIRECT), TEXT(T_NO_KEEPALIVE_AFTER_POST_REQUEST), TEXT(T_DO_NOT_SEND_ACCEPT_CHARSET), TEXT(T_AGGRESSIVE_CACHE), TEXT(T_REFERER_NONE), TEXT(T_REFERER_SAME_URL), TEXT(T_REFERER_REAL), TEXT(T_REFERER_FAKE), TEXT(T_FAKE_USERAGENT), TEXT(T_FAKE_REFERER) };
+unsigned char *http_labels[] = { TEXT(T_USE_HTTP_10), TEXT(T_ALLOW_SERVER_BLACKLIST), TEXT(T_BROKEN_302_REDIRECT), TEXT(T_NO_KEEPALIVE_AFTER_POST_REQUEST), TEXT(T_DO_NOT_SEND_ACCEPT_CHARSET), TEXT(T_REFERER_NONE), TEXT(T_REFERER_SAME_URL), TEXT(T_REFERER_REAL), TEXT(T_REFERER_FAKE), TEXT(T_FAKE_USERAGENT), TEXT(T_FAKE_REFERER) };
 
 void httpopt_fn(struct dialog_data *dlg)
 {
@@ -687,8 +687,8 @@ int dlg_http_options(struct dialog_data *dlg, struct dialog_item_data *di)
 {
 	struct http_bugs *bugs = (struct http_bugs *)di->cdata;
 	struct dialog *d;
-	if (!(d = mem_alloc(sizeof(struct dialog) + 15 * sizeof(struct dialog_item)))) return 0;
-	memset(d, 0, sizeof(struct dialog) + 15 * sizeof(struct dialog_item));
+	if (!(d = mem_alloc(sizeof(struct dialog) + 14 * sizeof(struct dialog_item)))) return 0;
+	memset(d, 0, sizeof(struct dialog) + 14 * sizeof(struct dialog_item));
 	d->title = TEXT(T_HTTP_BUG_WORKAROUNDS);
 	d->fn = httpopt_fn;
 	d->udata = http_labels;
@@ -713,44 +713,40 @@ int dlg_http_options(struct dialog_data *dlg, struct dialog_item_data *di)
 	d->items[4].dlen = sizeof(int);
 	d->items[4].data = (void *)&bugs->no_accept_charset;
 	d->items[5].type = D_CHECKBOX;
-	d->items[5].gid = 0;
+	d->items[5].gid = 1;
+	d->items[5].gnum = REFERER_NONE;
 	d->items[5].dlen = sizeof(int);
-	d->items[5].data = (void *)&bugs->aggressive_cache;
+	d->items[5].data = (void *)&referer;
 	d->items[6].type = D_CHECKBOX;
 	d->items[6].gid = 1;
-	d->items[6].gnum = REFERER_NONE;
+	d->items[6].gnum = REFERER_SAME_URL;
 	d->items[6].dlen = sizeof(int);
 	d->items[6].data = (void *)&referer;
 	d->items[7].type = D_CHECKBOX;
 	d->items[7].gid = 1;
-	d->items[7].gnum = REFERER_SAME_URL;
+	d->items[7].gnum = REFERER_REAL;
 	d->items[7].dlen = sizeof(int);
 	d->items[7].data = (void *)&referer;
 	d->items[8].type = D_CHECKBOX;
 	d->items[8].gid = 1;
-	d->items[8].gnum = REFERER_REAL;
+	d->items[8].gnum = REFERER_FAKE;
 	d->items[8].dlen = sizeof(int);
 	d->items[8].data = (void *)&referer;
-	d->items[9].type = D_CHECKBOX;
-	d->items[9].gid = 1;
-	d->items[9].gnum = REFERER_FAKE;
-	d->items[9].dlen = sizeof(int);
-	d->items[9].data = (void *)&referer;
+	d->items[9].type = D_FIELD;
+	d->items[9].dlen = MAX_STR_LEN;
+	d->items[9].data = fake_useragent;
 	d->items[10].type = D_FIELD;
 	d->items[10].dlen = MAX_STR_LEN;
-	d->items[10].data = fake_useragent;
-	d->items[11].type = D_FIELD;
-	d->items[11].dlen = MAX_STR_LEN;
-	d->items[11].data = fake_referer;
+	d->items[10].data = fake_referer;
+	d->items[11].type = D_BUTTON;
+	d->items[11].gid = B_ENTER;
+	d->items[11].fn = ok_dialog;
+	d->items[11].text = TEXT(T_OK);
 	d->items[12].type = D_BUTTON;
-	d->items[12].gid = B_ENTER;
-	d->items[12].fn = ok_dialog;
-	d->items[12].text = TEXT(T_OK);
-	d->items[13].type = D_BUTTON;
-	d->items[13].gid = B_ESC;
-	d->items[13].fn = cancel_dialog;
-	d->items[13].text = TEXT(T_CANCEL);
-	d->items[14].type = D_END;
+	d->items[12].gid = B_ESC;
+	d->items[12].fn = cancel_dialog;
+	d->items[12].text = TEXT(T_CANCEL);
+	d->items[13].type = D_END;
  	do_dialog(dlg->win->term, d, getml(d, NULL));
 	return 0;
 }
@@ -1143,12 +1139,22 @@ void net_options(struct terminal *term, void *xxx, void *yyy)
 	do_dialog(term, d, getml(d, NULL));
 }
 
+#ifdef G
+unsigned char *prg_msg[] = {
+	TEXT(T_MAILTO_PROG),
+	TEXT(T_SHELL_PROG),
+	TEXT(T_TELNET_PROG),
+	TEXT(T_TN3270_PROG),
+	""
+};
+#else
 unsigned char *prg_msg[] = {
 	TEXT(T_MAILTO_PROG),
 	TEXT(T_TELNET_PROG),
 	TEXT(T_TN3270_PROG),
 	""
 };
+#endif
 
 void netprog_fn(struct dialog_data *dlg)
 {
@@ -1156,14 +1162,33 @@ void netprog_fn(struct dialog_data *dlg)
 	int max = 0, min = 0;
 	int w, rw;
 	int y = gf_val(-1, -G_BFU_FONT_SIZE);
+	int a;
 	max_text_width(term, prg_msg[0], &max, AL_LEFT);
 	min_text_width(term, prg_msg[0], &min, AL_LEFT);
-	max_text_width(term, prg_msg[1], &max, AL_LEFT);
-	min_text_width(term, prg_msg[1], &min, AL_LEFT);
-	max_text_width(term, prg_msg[2], &max, AL_LEFT);
-	min_text_width(term, prg_msg[2], &min, AL_LEFT);
-	max_buttons_width(term, dlg->items + 3, 2, &max);
-	min_buttons_width(term, dlg->items + 3, 2, &min);
+#ifdef G
+	a=2;
+	if (F)
+	{
+		a=1;
+		max_text_width(term, prg_msg[a], &max, AL_LEFT);
+		min_text_width(term, prg_msg[a++], &min, AL_LEFT);
+		max_text_width(term, prg_msg[a], &max, AL_LEFT);
+		min_text_width(term, prg_msg[a++], &min, AL_LEFT);
+		max_text_width(term, prg_msg[a], &max, AL_LEFT);
+		min_text_width(term, prg_msg[a++], &min, AL_LEFT);
+		max_buttons_width(term, dlg->items + 4, 2, &max);
+		min_buttons_width(term, dlg->items + 4, 2, &min);
+	}
+	else
+#endif
+	{
+		max_text_width(term, prg_msg[a], &max, AL_LEFT);
+		min_text_width(term, prg_msg[a++], &min, AL_LEFT);
+		max_text_width(term, prg_msg[a], &max, AL_LEFT);
+		min_text_width(term, prg_msg[a++], &min, AL_LEFT);
+		max_buttons_width(term, dlg->items + 3, 2, &max);
+		min_buttons_width(term, dlg->items + 3, 2, &min);
+	}
 	w = dlg->win->term->x * 9 / 10 - 2 * DIALOG_LB;
 	if (w > max) w = max;
 	if (w < min) w = min;
@@ -1172,11 +1197,28 @@ void netprog_fn(struct dialog_data *dlg)
 	rw = 0;
 	dlg_format_text(dlg, NULL, prg_msg[0], 0, &y, w, &rw, COLOR_DIALOG_TEXT, AL_LEFT);
 	y += gf_val(2, G_BFU_FONT_SIZE * 2);
-	dlg_format_text(dlg, NULL, prg_msg[1], 0, &y, w, &rw, COLOR_DIALOG_TEXT, AL_LEFT);
-	y += gf_val(2, G_BFU_FONT_SIZE * 2);
-	dlg_format_text(dlg, NULL, prg_msg[2], 0, &y, w, &rw, COLOR_DIALOG_TEXT, AL_LEFT);
-	y += gf_val(2, G_BFU_FONT_SIZE * 2);
-	dlg_format_buttons(dlg, NULL, dlg->items + 3, 2, 0, &y, w, &rw, AL_CENTER);
+#ifdef G
+	a=2;
+	if (F)
+	{
+		a=1;
+		dlg_format_text(dlg, NULL, prg_msg[a++], 0, &y, w, &rw, COLOR_DIALOG_TEXT, AL_LEFT);
+		y += gf_val(2, G_BFU_FONT_SIZE * 2);
+		dlg_format_text(dlg, NULL, prg_msg[a++], 0, &y, w, &rw, COLOR_DIALOG_TEXT, AL_LEFT);
+		y += gf_val(2, G_BFU_FONT_SIZE * 2);
+		dlg_format_text(dlg, NULL, prg_msg[a++], 0, &y, w, &rw, COLOR_DIALOG_TEXT, AL_LEFT);
+		y += gf_val(2, G_BFU_FONT_SIZE * 2);
+		dlg_format_buttons(dlg, NULL, dlg->items + 4, 2, 0, &y, w, &rw, AL_CENTER);
+	}
+	else
+#endif
+	{
+		dlg_format_text(dlg, NULL, prg_msg[a++], 0, &y, w, &rw, COLOR_DIALOG_TEXT, AL_LEFT);
+		y += gf_val(2, G_BFU_FONT_SIZE * 2);
+		dlg_format_text(dlg, NULL, prg_msg[a++], 0, &y, w, &rw, COLOR_DIALOG_TEXT, AL_LEFT);
+		y += gf_val(2, G_BFU_FONT_SIZE * 2);
+		dlg_format_buttons(dlg, NULL, dlg->items + 3, 2, 0, &y, w, &rw, AL_CENTER);
+	}
 	w = rw;
 	dlg->xw = w + 2 * DIALOG_LB;
 	dlg->yw = y + 2 * DIALOG_TB;
@@ -1186,40 +1228,74 @@ void netprog_fn(struct dialog_data *dlg)
 	dlg_format_text(dlg, term, prg_msg[0], dlg->x + DIALOG_LB, &y, w, NULL, COLOR_DIALOG_TEXT, AL_LEFT);
 	dlg_format_field(dlg, term, &dlg->items[0], dlg->x + DIALOG_LB, &y, w, NULL, AL_LEFT);
 	y += gf_val(1, G_BFU_FONT_SIZE);
-	dlg_format_text(dlg, term, prg_msg[1], dlg->x + DIALOG_LB, &y, w, NULL, COLOR_DIALOG_TEXT, AL_LEFT);
-	dlg_format_field(dlg, term, &dlg->items[1], dlg->x + DIALOG_LB, &y, w, NULL, AL_LEFT);
-	y += gf_val(1, G_BFU_FONT_SIZE);
-	dlg_format_text(dlg, term, prg_msg[2], dlg->x + DIALOG_LB, &y, w, NULL, COLOR_DIALOG_TEXT, AL_LEFT);
-	dlg_format_field(dlg, term, &dlg->items[2], dlg->x + DIALOG_LB, &y, w, NULL, AL_LEFT);
-	y += gf_val(1, G_BFU_FONT_SIZE);
-	dlg_format_buttons(dlg, term, &dlg->items[3], 2, dlg->x + DIALOG_LB, &y, w, NULL, AL_CENTER);
+#ifdef G
+	a=2;
+	if (F)
+	{	
+		a=1;
+		dlg_format_text(dlg, term, prg_msg[a], dlg->x + DIALOG_LB, &y, w, NULL, COLOR_DIALOG_TEXT, AL_LEFT);
+		dlg_format_field(dlg, term, &dlg->items[a++], dlg->x + DIALOG_LB, &y, w, NULL, AL_LEFT);
+		y += gf_val(1, G_BFU_FONT_SIZE);
+		dlg_format_text(dlg, term, prg_msg[a], dlg->x + DIALOG_LB, &y, w, NULL, COLOR_DIALOG_TEXT, AL_LEFT);
+		dlg_format_field(dlg, term, &dlg->items[a++], dlg->x + DIALOG_LB, &y, w, NULL, AL_LEFT);
+		y += gf_val(1, G_BFU_FONT_SIZE);
+		dlg_format_text(dlg, term, prg_msg[a], dlg->x + DIALOG_LB, &y, w, NULL, COLOR_DIALOG_TEXT, AL_LEFT);
+		dlg_format_field(dlg, term, &dlg->items[a++], dlg->x + DIALOG_LB, &y, w, NULL, AL_LEFT);
+		y += gf_val(1, G_BFU_FONT_SIZE);
+		dlg_format_buttons(dlg, term, &dlg->items[4], 2, dlg->x + DIALOG_LB, &y, w, NULL, AL_CENTER);
+	}
+	else
+#endif
+	{
+		dlg_format_text(dlg, term, prg_msg[a], dlg->x + DIALOG_LB, &y, w, NULL, COLOR_DIALOG_TEXT, AL_LEFT);
+		dlg_format_field(dlg, term, &dlg->items[a++-1], dlg->x + DIALOG_LB, &y, w, NULL, AL_LEFT);
+		y += gf_val(1, G_BFU_FONT_SIZE);
+		dlg_format_text(dlg, term, prg_msg[a], dlg->x + DIALOG_LB, &y, w, NULL, COLOR_DIALOG_TEXT, AL_LEFT);
+		dlg_format_field(dlg, term, &dlg->items[a++-1], dlg->x + DIALOG_LB, &y, w, NULL, AL_LEFT);
+		y += gf_val(1, G_BFU_FONT_SIZE);
+		dlg_format_buttons(dlg, term, &dlg->items[3], 2, dlg->x + DIALOG_LB, &y, w, NULL, AL_CENTER);
+	}
 }
 
 void net_programs(struct terminal *term, void *xxx, void *yyy)
 {
 	struct dialog *d;
-	if (!(d = mem_alloc(sizeof(struct dialog) + 6 * sizeof(struct dialog_item)))) return;
-	memset(d, 0, sizeof(struct dialog) + 6 * sizeof(struct dialog_item));
-	d->title = TEXT(T_MAIL_AND_TELNET_PROGRAMS);
+	int a;
+	if (!(d = mem_alloc(sizeof(struct dialog) + 7 * sizeof(struct dialog_item)))) return;
+	memset(d, 0, sizeof(struct dialog) + 7 * sizeof(struct dialog_item));
+#ifdef G
+	if (F) d->title = TEXT(T_MAIL_TELNET_AND_SHELL_PROGRAMS);
+	else
+#endif
+		d->title = TEXT(T_MAIL_AND_TELNET_PROGRAMS);
+
 	d->fn = netprog_fn;
-	d->items[0].type = D_FIELD;
-	d->items[0].dlen = MAX_STR_LEN;
-	d->items[0].data = get_prog(&mailto_prog);
-	d->items[1].type = D_FIELD;
-	d->items[1].dlen = MAX_STR_LEN;
-	d->items[1].data = get_prog(&telnet_prog);
-	d->items[2].type = D_FIELD;
-	d->items[2].dlen = MAX_STR_LEN;
-	d->items[2].data = get_prog(&tn3270_prog);
-	d->items[3].type = D_BUTTON;
-	d->items[3].gid = B_ENTER;
-	d->items[3].fn = ok_dialog;
-	d->items[3].text = TEXT(T_OK);
-	d->items[4].type = D_BUTTON;
-	d->items[4].gid = B_ESC;
-	d->items[4].fn = cancel_dialog;
-	d->items[4].text = TEXT(T_CANCEL);
-	d->items[5].type = D_END;
+	d->items[a=0].type = D_FIELD;
+	d->items[a].dlen = MAX_STR_LEN;
+	d->items[a++].data = get_prog(&mailto_prog);
+#ifdef G
+	if (F)
+	{
+		d->items[a].type = D_FIELD;
+		d->items[a].dlen = MAX_STR_LEN;
+		d->items[a++].data = drv->shell;
+	}
+#endif
+	d->items[a].type = D_FIELD;
+	d->items[a].dlen = MAX_STR_LEN;
+	d->items[a++].data = get_prog(&telnet_prog);
+	d->items[a].type = D_FIELD;
+	d->items[a].dlen = MAX_STR_LEN;
+	d->items[a++].data = get_prog(&tn3270_prog);
+	d->items[a].type = D_BUTTON;
+	d->items[a].gid = B_ENTER;
+	d->items[a].fn = ok_dialog;
+	d->items[a++].text = TEXT(T_OK);
+	d->items[a].type = D_BUTTON;
+	d->items[a].gid = B_ESC;
+	d->items[a].fn = cancel_dialog;
+	d->items[a++].text = TEXT(T_CANCEL);
+	d->items[a].type = D_END;
 	do_dialog(term, d, getml(d, NULL));
 }
 
@@ -1248,9 +1324,9 @@ void cache_refresh(void *xxx)
 	shrink_memory(SH_CHECK_QUOTA);
 }
 
-unsigned char *cache_texts[] = { TEXT(T_MEMORY_CACHE_SIZE__KB), TEXT(T_NUMBER_OF_FORMATTED_DOCUMENTS) };
+unsigned char *cache_texts[] = { TEXT(T_MEMORY_CACHE_SIZE__KB), TEXT(T_NUMBER_OF_FORMATTED_DOCUMENTS), TEXT(T_AGGRESSIVE_CACHE) };
 #ifdef G
-unsigned char *g_cache_texts[] = { TEXT(T_MEMORY_CACHE_SIZE__KB), TEXT(T_IMAGE_CACHE_SIZE__KB), TEXT(T_NUMBER_OF_FORMATTED_DOCUMENTS) };
+unsigned char *g_cache_texts[] = { TEXT(T_MEMORY_CACHE_SIZE__KB), TEXT(T_IMAGE_CACHE_SIZE__KB), TEXT(T_NUMBER_OF_FORMATTED_DOCUMENTS), TEXT(T_AGGRESSIVE_CACHE) };
 #endif
 
 void cache_opt(struct terminal *term, void *xxx, void *yyy)
@@ -1265,13 +1341,13 @@ void cache_opt(struct terminal *term, void *xxx, void *yyy)
 #ifdef G
 	if (F)
 	{
-		if (!(d = mem_alloc(sizeof(struct dialog) + 6 * sizeof(struct dialog_item)))) return;
-		memset(d, 0, sizeof(struct dialog) + 6 * sizeof(struct dialog_item));
+		if (!(d = mem_alloc(sizeof(struct dialog) + 7 * sizeof(struct dialog_item)))) return;
+		memset(d, 0, sizeof(struct dialog) + 7 * sizeof(struct dialog_item));
 	}else
 #endif
 	{
-		if (!(d = mem_alloc(sizeof(struct dialog) + 5 * sizeof(struct dialog_item)))) return;
-		memset(d, 0, sizeof(struct dialog) + 5 * sizeof(struct dialog_item));
+		if (!(d = mem_alloc(sizeof(struct dialog) + 6 * sizeof(struct dialog_item)))) return;
+		memset(d, 0, sizeof(struct dialog) + 6 * sizeof(struct dialog_item));
 	}
 	a=0;
 	d->title = TEXT(T_CACHE_OPTIONS);
@@ -1307,6 +1383,11 @@ void cache_opt(struct terminal *term, void *xxx, void *yyy)
 	d->items[a].fn = check_number;
 	d->items[a].gid = 0;
 	d->items[a].gnum = 256;
+	a++;
+	d->items[a].type = D_CHECKBOX;
+	d->items[a].gid = 0;
+	d->items[a].dlen = sizeof(int);
+	d->items[a].data = (void *)&http_bugs.aggressive_cache;
 	a++;
 	d->items[a].type = D_BUTTON;
 	d->items[a].gid = B_ENTER;
@@ -1366,10 +1447,10 @@ void html_refresh(struct session *ses)
 }
 
 #ifdef G
-unsigned char *html_texts_g[] = { TEXT(T_DISPLAY_TABLES), TEXT(T_DISPLAY_FRAMES), TEXT(T_DISPLAY_LINKS_TO_IMAGES), TEXT(T_DISPLAY_IMAGES), TEXT(T_AUTO_REFRESH), TEXT(T_TEXT_MARGIN), "", TEXT(T_IGNORE_CHARSET_INFO_SENT_BY_SERVER), TEXT(T_USER_FONT_SIZE), TEXT(T_SCALE_ALL_IMAGES_BY) };
+unsigned char *html_texts_g[] = { TEXT(T_DISPLAY_TABLES), TEXT(T_DISPLAY_FRAMES), TEXT(T_DISPLAY_LINKS_TO_IMAGES), TEXT(T_DISPLAY_IMAGES), TEXT(T_AUTO_REFRESH), TEXT(T_TARGET_IN_NEW_WINDOW), TEXT(T_TEXT_MARGIN), "", TEXT(T_IGNORE_CHARSET_INFO_SENT_BY_SERVER), TEXT(T_USER_FONT_SIZE), TEXT(T_SCALE_ALL_IMAGES_BY) };
 #endif
 
-unsigned char *html_texts[] = { TEXT(T_DISPLAY_TABLES), TEXT(T_DISPLAY_FRAMES), TEXT(T_DISPLAY_LINKS_TO_IMAGES), TEXT(T_LINK_ORDER_BY_COLUMNS), TEXT(T_NUMBERED_LINKS), TEXT(T_AUTO_REFRESH), TEXT(T_TEXT_MARGIN), "", TEXT(T_IGNORE_CHARSET_INFO_SENT_BY_SERVER) };
+unsigned char *html_texts[] = { TEXT(T_DISPLAY_TABLES), TEXT(T_DISPLAY_FRAMES), TEXT(T_DISPLAY_LINKS_TO_IMAGES), TEXT(T_LINK_ORDER_BY_COLUMNS), TEXT(T_NUMBERED_LINKS), TEXT(T_AUTO_REFRESH), TEXT(T_TARGET_IN_NEW_WINDOW), TEXT(T_TEXT_MARGIN), "", TEXT(T_IGNORE_CHARSET_INFO_SENT_BY_SERVER) };
 
 int dlg_assume_cp(struct dialog_data *dlg, struct dialog_item_data *di)
 {
@@ -1384,12 +1465,12 @@ void menu_html_options(struct terminal *term, void *xxx, struct session *ses)
 	
 	snprint(marg_str, 2, ses->ds.margin);
 	if (!F){
-		if (!(d = mem_alloc(sizeof(struct dialog) + 12 * sizeof(struct dialog_item)))) return;
-		memset(d, 0, sizeof(struct dialog) + 12 * sizeof(struct dialog_item));
+		if (!(d = mem_alloc(sizeof(struct dialog) + 13 * sizeof(struct dialog_item)))) return;
+		memset(d, 0, sizeof(struct dialog) + 13 * sizeof(struct dialog_item));
 #ifdef G
 	}else{
-		if (!(d = mem_alloc(sizeof(struct dialog) + 15 * sizeof(struct dialog_item)))) return;
-		memset(d, 0, sizeof(struct dialog) + 15 * sizeof(struct dialog_item));
+		if (!(d = mem_alloc(sizeof(struct dialog) + 16 * sizeof(struct dialog_item)))) return;
+		memset(d, 0, sizeof(struct dialog) + 16 * sizeof(struct dialog_item));
 		snprintf(html_font_str,4,"%d",ses->ds.font_size);
 		snprintf(image_scale_str,6,"%d",ses->ds.image_scale);
 #endif
@@ -1434,6 +1515,10 @@ void menu_html_options(struct terminal *term, void *xxx, struct session *ses)
 	}
 	d->items[a].type = D_CHECKBOX;
 	d->items[a].data = (unsigned char *) &ses->ds.auto_refresh;
+	d->items[a].dlen = sizeof(int);
+	a++;
+	d->items[a].type = D_CHECKBOX;
+	d->items[a].data = (unsigned char *) &ses->ds.target_in_new_window;
 	d->items[a].dlen = sizeof(int);
 	a++;
 	d->items[a].type = D_FIELD;
@@ -2061,7 +2146,7 @@ struct menu_item setup_menu_g[] = {
 #endif
 	{ TEXT(T_MISCELANEOUS_OPTIONS),"", TEXT(T_HK_MISCELANEOUS_OPTIONS), MENU_FUNC miscelaneous_options, NULL, 0, 0 },
 	{ TEXT(T_CACHE), "", TEXT(T_HK_CACHE), MENU_FUNC cache_opt, NULL, 0, 0 },
-	{ TEXT(T_MAIL_AND_TELNEL), "", TEXT(T_HK_MAIL_AND_TELNEL), MENU_FUNC net_programs, NULL, 0, 0 },
+	{ TEXT(T_MAIL_TELNET_AND_SHELL), "", TEXT(T_HK_MAIL_AND_TELNEL), MENU_FUNC net_programs, NULL, 0, 0 },
 	{ TEXT(T_ASSOCIATIONS), "", TEXT(T_HK_ASSOCIATIONS), MENU_FUNC menu_assoc_manager, NULL, 0, 0 },
 	{ TEXT(T_FILE_EXTENSIONS), "", TEXT(T_HK_FILE_EXTENSIONS), MENU_FUNC menu_ext_manager, NULL, 0, 0 },
 	{ "", "", M_BAR, NULL, NULL, 0, 0 },

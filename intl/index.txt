@@ -23,6 +23,7 @@ polish
 portuguese
 romanian
 russian
+serbian
 slovak
 spanish
 swedish
