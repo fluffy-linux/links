@@ -1,3 +1,152 @@
+=== Release 2.1pre7
+
+Fri Nov  8 15:31:06 CET 2002
+
+	Regenerated font_include.c to comply with the
+	fonts.
+
+=== Release 2.1pre6
+
+Sun Nov  3 11:04:26 CET 2002 Clock
+	
+	Fixed invalid Unicode/cp1252.cp which caused 2.1pre5 to
+	be uncompilable
+
+=== Release 2.1pre5
+	
+Wed Oct 30 17:22:26 CET 2002 Koblinger Egmont <egmont@cs.bme.hu>
+
+	Updated Hungarian translation
+
+Sun Oct 27 18:02:49 CEST 2002 Brain
+
+	Fixed terrible keyboard bug in X.
+
+Tue Oct 22 18:21:36 CEST 2002 mikulas
+
+	Fixed a crash on svgalib in check_keepalive_connections
+
+Mon Oct 14 17:10:52 CEST 2002 Alexander Udalov <aludal@softhome.net>
+
+	Better Cyrillic characters.
+
+Mon Oct 14 11:00:17 CEST 2002 Yevgeny Gromov <yevgeny@tut.by>
+
+	Belarusian translation updated and new charset koi8_ru
+
+=== Release 2.1pre4
+	
+Mon Sep 30 13:22:34 cet 2002 Wojciech Bojdol <wojbol@htc.net.pl>
+
+	Polish translation update.
+
+Mon Sep 30 11:37:05 cet 2002 William Yodlowsky <wyodlows@andromeda.rutgers.edu>
+
+	SSL patch for Solaris and other systems without /dev/random 
+
+Mon Sep 30 10:05:39 cet 2002 Josef Schugt <jupp@gmx.de>, Brain
+
+	Links-now button.
+
+Tue Sep 24 19:18:22 CEST 2002 Yevgeny Gromov <yevgeny@tut.by>
+
+	Belarusian translation
+
+Fri Sep 20 13:58:10 cet 2002 Brain, PerM
+
+	document.all
+
+Wed Sep 18 19:09:52 cet 2002 Brain
+
+	Swaped open and closed folder symbol in bookmarks.
+
+Wed Sep 18 9:30:15 cet 2002 Brain:
+
+	Fixed Solaris keyboard translation bug.
+
+=== RELEASE 2.1pre3
+
+Wed Sep 11 13:29:25 cet 2002 PerM:
+
+	2 bugfixes in Javascript - first segfault in for(a in b), second
+	caused segfault by return this; construction.
+
+Mon Aug 26 23:39:07 cet 2002 Brain
+
+	Icon name is set in X
+
+Tue Aug 20 10:54:32 cet 2002 Brain:
+
+	Fixed associations bug
+
+Mon Jul 22 09:00:23 cet 2002 Jordan DeLong <fracture@allusion.net>:
+	
+	Fixed occasional paste bug
+
+Sun Jul 21 22:37:21 cet 2002 Brain:
+
+	Euro entity
+
+Mon Jul 16 11:45:17 cet 2002 Chris Lightfoot:
+
+	\xab parsing as hex-number in Javascript
+
+=== RELEASE 2.1pre2
+	
+Sat Jun 29 02:41:50 cet 2002 mikulas:
+
+	Use filesystem prealloc on OS/2 - it prevents fragmentation of
+	downloaded files
+
+Sat Jun 29 02:41:29 cet 2002 mikulas:
+
+	Fixed shoting to memory with javascript and input fields
+
+Tue Jun 25 20:18:00 MET DST 2002 mikulas:
+
+	Do not call gethostbyaddr when name is not ip address (it should avoid
+	some useless nameserver queries)
+
+Sun Jun 23 13:35:56 MET DST 2002 mikulas:
+
+	-I/usr/local/include was removed (it was needed for some misconfigured
+	OpenBSD, but it doesn't work with gcc 3.1).
+
+Sun Jun 23 13:13:03 MET DST 2002 mikulas:
+
+	Fixed a delay on quit until async lookup terminates
+
+Wed Jun 19 10:41:51 MET DST 2002 brain:
+
+	Floating point numbers in configure file are stored with '.' even on
+	systems with ',' in locales.
+
+Wed Jun 19 10:13:52 MET DST 2002 brain:
+
+	Line length fix on framebuffer.
+
+Mon Jun 17 17:44:21 MET DST 2002 Richard Pecl <pecl@unicontrols.cz>:
+
+	Use threads on windows
+
+Mon Jun 17 15:28:35 MET DST 2002 mikulas:
+
+	New domain names
+
+Mon Jun 17 15:00:38 MET DST 2002 Denis Lackovic <delacko@fly.srk.fer.hr>:
+
+	Croatian translation
+
+Mon Jun 17 10:20:03 MET DST 2002 brain:
+	
+	Small change in x.c to work on some 8-bit displays.
+	
+=== RELEASE 2.1pre1
+
+Tue Jun 11 14:23:52 MET DST 2002 brain:
+
+	Fixed mem_free(NULL) in x.c:1001
+
 === RELEASE 2.0
 
 Mon Jun 10 01:15:33 MET DST 2002 mikulas:

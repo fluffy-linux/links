@@ -5,7 +5,7 @@
 
 #include "links.h"
 
-void get_system_name()
+void get_system_name(void)
 {
 	FILE *f;
 	unsigned char *p;
@@ -295,7 +295,7 @@ unsigned char *get_home(int *n)
 	return home_links;
 }
 
-void init_home()
+void init_home(void)
 {
 	get_system_name();
 	links_home = get_home(&first_use);
@@ -327,7 +327,7 @@ void load_config_file(unsigned char *prefix, unsigned char *name)
 	mem_free(config_file);
 }
 
-void load_config()
+void load_config(void)
 {
 	load_config_file("/etc/", "links.cfg");
 	load_config_file(links_home, "links.cfg");
@@ -413,13 +413,18 @@ void num_wr(struct option *o, unsigned char **s, int *l)
 	add_knum_to_str(s, l, *(int *)o->ptr);
 }
 
+#define DBL_PRECISION 10000
+
+
 unsigned char *dbl_rd(struct option *o, unsigned char *c)
 {
 	unsigned char *tok = get_token(&c);
 	char *end;
 	double d;
+	
 	if (!tok) return "Missing argument";
 	d = strtod(tok, &end);
+
 	if (*end) {
 		mem_free(tok);
 		return "Number expected";
@@ -435,10 +440,13 @@ unsigned char *dbl_rd(struct option *o, unsigned char *c)
 
 void dbl_wr(struct option *o, unsigned char **s, int *l)
 {
-	unsigned char txt[16];
+	long y=*(double*)o->ptr;
+	long x=((*(double*)o->ptr)-y)*DBL_PRECISION;
+
 	add_nm(o, s, l);
-	snprintf(txt,16,"%f",*(double *)o->ptr);
-	add_to_str(s,l,txt);
+	add_knum_to_str(s, l, y);
+	add_chr_to_str(s, l, '.');
+	add_knum_to_str(s, l, x);
 }
 
 unsigned char *str_rd(struct option *o, unsigned char *c)
@@ -882,9 +890,13 @@ Options are:\n\
   Number of formatted document pages cached.\n\
   (default: 5)\n\
 \n\
- -memory-cache-size <Kbytes>\n\
-  Cache memory in Kilobytes.\n\
-  (default: 1024)\n\
+ -memory-cache-size <bytes>\n\
+  Cache memory in bytes.\n\
+  (default: 1048576)\n\
+\n\
+ -image-cache-size <bytes>\n\
+  Cache memory in bytes.\n\
+  (default: 1048576)\n\
 \n"),
 (" -http-proxy <host:port>\n\
   Host and port number of the HTTP proxy, or blank.\n\
@@ -951,7 +963,7 @@ Options are:\n\
 	return "";
 }
 
-void end_config()
+void end_config(void)
 {
 	struct driver_param *dp;
 	foreach(dp,driver_params)
@@ -1130,7 +1142,7 @@ struct option html_options[] = {
 
 extern struct history goto_url_history ;
 
-int load_url_history()
+int load_url_history(void)
 {
 	unsigned char *history_file ;
 	FILE *fp ;
@@ -1159,7 +1171,7 @@ int load_url_history()
 	return 0 ;
 }
 
-int save_url_history()
+int save_url_history(void)
 {
 	struct history_item* hi ;
 	unsigned char *history_file ;

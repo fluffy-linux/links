@@ -819,7 +819,7 @@ struct g_table_cache_entry {
 
 struct list_head g_table_cache = { &g_table_cache, &g_table_cache };
 
-void g_free_table_cache()
+void g_free_table_cache(void)
 {
 	free_list(g_table_cache);
 }

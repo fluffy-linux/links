@@ -270,12 +270,12 @@ void send_cookies(unsigned char **s, int *l, unsigned char *url)
 	mem_free(server);
 }
 
-void init_cookies()
+void init_cookies(void)
 {
 	/* !!! FIXME: read cookies */
 }
 
-void cleanup_cookies()
+void cleanup_cookies(void)
 {
 	struct cookie *c;
 	free_list(c_domains);

@@ -136,7 +136,6 @@ extern struct graphics_driver x_driver;
 
 static unsigned char *x_driver_param=NULL;
 static int n_wins;	/* number of windows */
-static int shift_pressed; /* is any shift pressed ? */
 
 
 #define X_TYPE_PIXMAP 1
@@ -287,31 +286,32 @@ static inline int trans_key(unsigned char * str, int table)
 
 
 /* translates X keys to links representation */
-static void x_translate_key(XKeyEvent *e,int *key,int *flag)
+/* return value: 1=valid key, 0=nothing */
+static int x_translate_key(XKeyEvent *e,int *key,int *flag)
 {
 	KeySym ks;
 	static char str[16];
 	int table=x_input_encoding<0?drv->codepage:x_input_encoding;
+	int len;
 
-	XLookupString(e,str,15,&ks,NULL);
-	str[16]=0;
+	len=XLookupString(e,str,15,&ks,NULL);
+	str[len>15?15:len]=0;
 	*flag=0;
 	*key=0;
 
 	/* alt, control, shift ... */
-	shift_pressed=0;
 	if (e->state&ControlMask)*flag|=KBD_CTRL;
 	if (e->state&Mod1Mask)*flag|=KBD_ALT;
-	if (e->state&ShiftMask)*flag|=KBD_SHIFT;
 
 	/* alt-f4 */
-	if (((*flag)&KBD_ALT)&&(ks==XK_F4)){*key=KBD_CTRL_C;*flag=0;return;}
+	if (((*flag)&KBD_ALT)&&(ks==XK_F4)){*key=KBD_CTRL_C;*flag=0;return 1;}
 
 	/* ctrl-c */
-	if (((*flag)&KBD_CTRL)&&(ks==XK_c||ks==XK_C)){*key=KBD_CTRL_C;*flag=0;return;}
+	if (((*flag)&KBD_CTRL)&&(ks==XK_c||ks==XK_C)){*key=KBD_CTRL_C;*flag=0;return 1;}
 	
 	switch (ks)
 	{
+		case NoSymbol:		return 0;
 		case XK_Return:		*key=KBD_ENTER;break;
 		case XK_BackSpace:	*key=KBD_BS;break;
 		case XK_KP_Tab:
@@ -372,14 +372,15 @@ static void x_translate_key(XKeyEvent *e,int *key,int *flag)
 		case XK_KP_8:		*key='8';break;
 		case XK_KP_9:		*key='9';break;
 
-		
-
-		case XK_Shift_L:		
-		case XK_Shift_R:		
-		shift_pressed=1;
-
+		default:		
+					if (ks&0x8000)return 0;
+					*key=((*flag)&KBD_CTRL)?ks&255:trans_key(str,table);
+					break;
+					/*
 		default:		*key=((*flag)&KBD_CTRL)?ks&255:trans_key(str,table);(*flag)&=~KBD_SHIFT;break;
+		*/
 	}
+	return 1;
 }
 
 static void x_hash_table_init(void)
@@ -605,8 +606,8 @@ static void x_process_events(void *data)
 #endif
 				gd=x_find_gd(&(event.xkey.window));
 				if (!gd)break;
-				x_translate_key((XKeyEvent*)(&event),&k,&f);
-				gd->keyboard_handler(gd,k,f);
+				if (x_translate_key((XKeyEvent*)(&event),&k,&f))
+					gd->keyboard_handler(gd,k,f);
 			}
 			break;
 	
@@ -694,7 +695,7 @@ static void x_process_events(void *data)
 
 					case 2:
 					a=B_MIDDLE;
-					if (shift_pressed) /* paste */
+					if (event.xbutton.state & ShiftMask) /* paste */
 					{
 						int num=0;
 						unsigned char *buffer,*p;
@@ -957,7 +958,7 @@ bytes_per_pixel_found:
 						case 4:
 						case 8:
 						if (x_bitmap_bpp!=1)break;
-						if (vinfo.red_mask>vinfo.green_mask&&vinfo.green_mask>vinfo.blue_mask)
+						if (vinfo.red_mask>=vinfo.green_mask&&vinfo.green_mask>=vinfo.blue_mask)
 						{
 							misordered=0;
 							goto visual_found;
@@ -998,7 +999,7 @@ bytes_per_pixel_found:
 			}
 			
 		x_free_hash_table();
-		mem_free(x_driver_param);
+		if (x_driver_param) mem_free(x_driver_param);
 		return stracpy("No supported color depth found.\n");
 visual_found:;
 	}
@@ -1030,7 +1031,7 @@ visual_found:;
 			snprintf(nevidim_te_ani_te_neslysim_ale_smrdis_jako_lejno,MAX_STR_LEN,
 			"Unsupported graphics mode: x_depth=%d, bits_per_pixel=%d, bytes_per_pixel=%d\n",x_driver.depth, x_depth, x_bitmap_bpp);
 			x_free_hash_table();
-			mem_free(x_driver_param);
+			if (x_driver_param) mem_free(x_driver_param);
 			return stracpy(nevidim_te_ani_te_neslysim_ale_smrdis_jako_lejno);
 		}
 		
@@ -1053,7 +1054,7 @@ visual_found:;
 		unsigned char *t;
 
 		x_have_palette=1;
-		if((t=x_set_palette())){x_free_hash_table(); mem_free(x_driver_param); return t;}
+		if((t=x_set_palette())){x_free_hash_table(); if (x_driver_param) mem_free(x_driver_param); return t;}
 	}
 
 	x_black_pixel=BlackPixel(x_display,x_screen);
@@ -1090,16 +1091,16 @@ visual_found:;
 	);
 
 	x_normal_gc=XCreateGC(x_display,fake_window,GCFillStyle|GCBackground,&gcv);
-	if (!x_normal_gc) {x_free_hash_table(); mem_free(x_driver_param); return stracpy("Cannot create graphic context.\n");}
+	if (!x_normal_gc) {x_free_hash_table(); if (x_driver_param) mem_free(x_driver_param); return stracpy("Cannot create graphic context.\n");}
 	
 	x_copy_gc=XCreateGC(x_display,fake_window,GCFunction,&gcv);
-	if (!x_copy_gc) {x_free_hash_table(); mem_free(x_driver_param); return stracpy("Cannot create graphic context.\n");}
+	if (!x_copy_gc) {x_free_hash_table(); if (x_driver_param) mem_free(x_driver_param); return stracpy("Cannot create graphic context.\n");}
 	
 	x_drawbitmap_gc=XCreateGC(x_display,fake_window,GCFunction,&gcv);
-	if (!x_drawbitmap_gc) {x_free_hash_table(); mem_free(x_driver_param); return stracpy("Cannot create graphic context.\n");}
+	if (!x_drawbitmap_gc) {x_free_hash_table(); if (x_driver_param) mem_free(x_driver_param); return stracpy("Cannot create graphic context.\n");}
 	
 	x_scroll_gc=XCreateGC(x_display,fake_window,GCGraphicsExposures|GCBackground,&gcv);
-	if (!x_scroll_gc) {x_free_hash_table(); mem_free(x_driver_param); return stracpy("Cannot create graphic context.\n");}
+	if (!x_scroll_gc) {x_free_hash_table(); if (x_driver_param) mem_free(x_driver_param); return stracpy("Cannot create graphic context.\n");}
 
 	XSetLineAttributes(x_display,x_normal_gc,1,LineSolid,CapRound,JoinRound);
 
@@ -1199,6 +1200,7 @@ nic_nebude_bobankove:;
 	XStringListToTextProperty(&links_name, 1, &windowName);
 	XSetWMName(x_display, *win, &windowName);
 	XStoreName(x_display,*win,links_name);
+	XSetWMIconName(x_display, *win, &windowName);
 
 	XSetWindowBackgroundPixmap(x_display, *win, None);
 	if (x_have_palette) XSetWindowColormap(x_display,*win,x_colormap);
@@ -1825,10 +1827,19 @@ void x_set_window_title(struct graphics_device *gd, unsigned char *title)
 {
 	struct conv_table *ct = get_translation_table(x_utf8_table,x_input_encoding >= 0?x_input_encoding:0);
 	unsigned char *t;
+	XClassHint class_hints;
+	XTextProperty windowName;
 
 	if (!gd)internal("x_set_window_title called with NULL graphics_device pointer.\n");
 	t = convert_string(ct, title, strlen(title), NULL);
 	XStoreName(x_display,*(Window*)(gd->driver_data),t);
+
+	class_hints.res_name = t;
+	class_hints.res_class = t;
+	XSetClassHint(x_display, *(Window*)(gd->driver_data), &class_hints);
+	XStringListToTextProperty((char**)(&t), 1, &windowName);
+	XSetWMName(x_display, *(Window*)(gd->driver_data), &windowName);
+	XSetWMIconName(x_display, *(Window*)(gd->driver_data), &windowName);
 	XSync(x_display,False);
 	mem_free(t);
 }

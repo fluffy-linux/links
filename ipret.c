@@ -75,7 +75,7 @@ extern long js_lengthid;
 
 extern long MIN1KEY;
 extern long CStoString,CSvalueOf,CSMIN_VALUE,CSMAX_VALUE,CSNaN,CSlength,
-	CSindexOf,CSlastIndexOf,CSsubstring,CScharAt,CStoLowerCase,
+	CSindexOf,CSlastIndexOf,CSsubstring,CScharAt,CStoLowerCase,CSsubstr,
 	CStoUpperCase,CSsplit,CSparse,CSUTC;
 
 static int sezvykan;
@@ -3166,7 +3166,14 @@ void for3(js_context*context)
 			pombuf=pulla(context);
 			RESOLV(pombuf);
 			if(pombuf->typ!=ADDRSPACE && pombuf->typ!=ADDRSPACEP)
-				js_error("for ... in allowed only for objects!",context);
+			{	js_error("for ... in allowed only for objects!",context);
+				retval=js_mem_alloc(sizeof(abuf));
+				retval->typ=UNDEFINED;
+				retval->argument=0;
+				pusha(retval,context);
+				delarg(pombuf,context);
+				return;
+			}
 			fakevar=js_mem_alloc(sizeof(lns));
 			context->current->arg[3]=fakevar;
 			fakevar->type=ADDRSPACEP;
@@ -3514,6 +3521,14 @@ void program(js_context*context)
 		case 1:
 			debug("fce program pass 2\n");
 			context->current->in=0;
+			if(context->current->arg[1])
+			{	pending_argument=pulla(context);
+				delarg(pending_argument,context);
+				context->current=(vrchol*)context->current->arg[1];
+			}
+			else {	context->current=pullp(context);
+				sezvykan=1;
+			}
 			if(!context->depth1)
 			{	while((svinec=context->mrtve_promenne))
 				{	context->mrtve_promenne=context->mrtve_promenne->next;
@@ -3529,14 +3544,6 @@ void program(js_context*context)
 					debug("Vrazdim sirotka!\n");
 				}
 				context->last_ns=&context->first_ns;
-			}
-			if(context->current->arg[1])
-			{	pending_argument=pulla(context);
-				delarg(pending_argument,context);
-				context->current=(vrchol*)context->current->arg[1];
-			}
-			else {	context->current=pullp(context);
-				sezvykan=1;
 			}
 		break;
 		default:
@@ -3625,13 +3632,20 @@ sto_jenda:		sezvykan=0;
 
 			arg=pulla(context);
 			RESOLV(arg);
+			pom=lookup(MIN1KEY,nnspc,context);
+			if(pom->type!=PARLIST) my_internal("Parentlist je podplacen!\n",context);
+			delete_from_parlist(&fotr_je_lotr,pom);
 			if((arg->typ==ADDRSPACE)||(arg->typ==ADDRSPACEP)||(arg->typ==ARRAY))
 			{	pom=lookup(MIN1KEY,(plns*)arg->argument,context);
 				if(pom->type!=PARLIST)	my_internal("Parentlist podplacen!\n",context);
 				add_to_parlist(&fotr_je_lotr,pom);
 			} else 	pom=0;
 
-			deletenamespace(nnspc,context);
+			a1=js_mem_alloc(sizeof(abuf));
+			a1->typ=ADDRSPACE;
+			a1->argument=(long)nnspc;
+			
+			delarg(a1,context);
 
 			if(pom)	delete_from_parlist(&fotr_je_lotr,pom);
 			pusha(arg,context);
@@ -4004,7 +4018,7 @@ void member(js_context*context)/*a.b*/
 				}
 				pusha(nans,context);
 				pomv=(long)pomvrch->arg[0];
-				if(pomv!=CStoString && pomv!=CSvalueOf && pomv!= CSMIN_VALUE && pomv!=CSMAX_VALUE &&pomv!=CSNaN && pomv!=CSlength && pomv!=CSindexOf && pomv!=CSlastIndexOf && pomv!=CSsubstring && pomv!=CScharAt &&pomv!=CStoLowerCase && pomv!= CStoUpperCase && pomv!= CSsplit && pomv!= CSparse && pomv!= CSUTC) {
+				if(pomv!=CStoString && pomv!=CSvalueOf && pomv!= CSMIN_VALUE && pomv!=CSMAX_VALUE &&pomv!=CSNaN && pomv!=CSlength && pomv!=CSindexOf && pomv!=CSlastIndexOf && pomv!=CSsubstring && pomv!=CSsubstr && pomv!=CScharAt &&pomv!=CStoLowerCase && pomv!= CStoUpperCase && pomv!= CSsplit && pomv!= CSparse && pomv!= CSUTC) {
 					if(!js_all_conversions)
 						js_error("Calling strange method/property of non-object typed variable!\n",context);
 					nans=pulla(context);

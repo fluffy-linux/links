@@ -5,7 +5,7 @@
 
 AC_INIT(main.c)
 
-AM_INIT_AUTOMAKE(links, 2.0)
+AM_INIT_AUTOMAKE(links, 2.1pre7)
 
 ACLOCAL="$missing_dir/missing aclocal"
 AUTOCONF="$missing_dir/missing autoconf"
@@ -286,8 +286,9 @@ cf_have_atheos=no
 if test "$cf_use_graphics" = yes; then
 	AC_DEFINE(G)
 
-	CPPFLAGS="$CPPFLAGS -I/usr/local/include"
-	LDFLAGS="$LDFLAGS -L/usr/local/lib"
+#		OpenBSD needs it, but gcc-3.1 doens't work with it !!!
+#	CPPFLAGS="$CPPFLAGS -I/usr/local/include"
+#	LDFLAGS="$LDFLAGS -L/usr/local/lib"
 	AC_CHECK_LIB(z, inflate)
 	AC_CHECK_HEADERS(png.h libpng/png.h)
 	AC_CHECK_LIB(png, png_create_info_struct)
@@ -436,7 +437,7 @@ if test "$disable_atheos" != yes ; then
 	fi
 fi
 
-	if test -z "$drivers"; then
+	if test -z "$drivers" && test "$cf_use_graphics" = yes; then
 		AC_MSG_ERROR([No graphics drivers found.])
 dnl	else
 dnl		AC_MSG_RESULT([The following graphics drivers are available:$drivers])

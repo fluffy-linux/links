@@ -2117,7 +2117,7 @@ void search_dlg(struct session *ses, struct f_data_c *f, int a)
 	input_field(ses->term, NULL, TEXT(T_SEARCH), TEXT(T_SEARCH_FOR_TEXT), TEXT(T_OK), TEXT(T_CANCEL), ses, &search_history, MAX_INPUT_URL_LEN, "", 0, 0, NULL, (void (*)(void *, unsigned char *)) search_for, NULL);
 }
 
-void free_history_lists()
+void free_history_lists(void)
 {
 	free_list(goto_url_history.items);
 	free_list(file_history.items);

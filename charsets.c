@@ -172,7 +172,7 @@ void add_utf_8(struct conv_table *ct, int u, unsigned char *str)
 struct conv_table utf_table[256];
 int utf_table_init = 1;
 
-void free_utf_table()
+void free_utf_table(void)
 {
 	int i;
 	for (i = 128; i < 256; i++) mem_free(utf_table[i].u.str);
@@ -279,7 +279,7 @@ int get_utf_8(unsigned char **s)
 struct conv_table table[256];
 int table_init = 1;
 
-void free_conv_table()
+void free_conv_table(void)
 {
 	if (!utf_table_init) free_utf_table();
 	if (!table_init) new_translation_table(table);

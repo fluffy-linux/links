@@ -540,7 +540,7 @@ void *jsint_find_object(struct f_data_c *document, long obj_id)
 				if (fc->g_ctrl_num==obj_id){a=1;break;}
 			if (!a){mem_free(hopla);return NULL;}
 
-			hopla->fs=document->vs->form_info+obj_id;
+			if (!(hopla->fs=find_form_state(document, fc))){mem_free(hopla);return NULL;}
 			hopla->fc=fc;
 			return hopla;
 		}
@@ -645,6 +645,24 @@ long *__add_id(long *field,int *len,long id)
 	return p;
 }
 
+long *__add_fd_id(long *field,int *len,long fd,long id, unsigned char *name)
+{
+	long *p;
+	int a;
+	for (a=0;a<(*len);a+=3)	/* this object is already on the list */
+		if (field[a]==fd&&field[a+1]==id)return field;
+	
+	
+	(*len)+=3;
+	p=mem_realloc(field,(*len)*sizeof(long));
+	if (!p){mem_free(field);return NULL;}
+
+	p[(*len)-3]=fd;
+	p[(*len)-2]=id;
+	p[(*len)-1]=(name&&(*name))?(long)stracpy(name):(long)NULL;
+	return p;
+}
+
 static long js_upcall_get_frame_id(void *data);
 
 /* finds all objects with name takhle_tomu_u_nas_nadavame
@@ -703,7 +721,8 @@ static long *__find_in_subframes(struct f_data_c *js_ctx, struct f_data_c *fd, l
 				case FC_RESET:		tak_mu_to_ukaz|=JS_OBJ_T_RESET ; break;
 				case FC_HIDDEN:		tak_mu_to_ukaz|=JS_OBJ_T_HIDDEN ; break;
 				case FC_BUTTON:		tak_mu_to_ukaz|=JS_OBJ_T_BUTTON ; break;
-				default:internal("Invalid form element type.\n");
+				default: /* internal("Invalid form element type.\n"); */
+				tak_mu_to_ukaz=0;break;
 			}
 			if (tak_mu_to_ukaz&&!(pole_vole=__add_id(pole_vole,n_items,tak_mu_to_ukaz)))return NULL;
 		}
@@ -774,7 +793,8 @@ long *jsint_resolve(void *context, long obj_id, char *takhle_tomu_u_nas_nadavame
 							case FC_RESET:		tak_mu_to_ukaz|=JS_OBJ_T_RESET ; break;
 							case FC_HIDDEN:		tak_mu_to_ukaz|=JS_OBJ_T_HIDDEN ; break;
 							case FC_BUTTON:		tak_mu_to_ukaz|=JS_OBJ_T_BUTTON ; break;
-							default:internal("Invalid form element type.\n");
+							default: tak_mu_to_ukaz=0;break;
+							/* internal("Invalid form element type.\n"); */
 						}
 						if ((tak_mu_to_ukaz&JS_OBJ_MASK)&&!(pole_vole=__add_id(pole_vole,n_items,tak_mu_to_ukaz)))return NULL;
 					}
@@ -1828,32 +1848,33 @@ long *js_upcall_get_form_elements(void *data, long document_id, long form_id, in
 {
 	struct f_data_c *js_ctx=(struct f_data_c *)data;
 	struct f_data_c *fd;
-	struct form_control *fc;
+	struct form_control *fc, *fc2;
 	long *pole_Premysla_Zavorace;
-	int a,b;
+	int b;
 
 	if (!js_ctx)internal("js_upcall_get_form_elements called with NULL context pointer\n");
 	if ((form_id&JS_OBJ_MASK)!=JS_OBJ_T_FORM)return NULL;   /* this isn't form */
 	fd=jsint_find_document(document_id);
-	if (!fd||!fd->vs||!jsint_can_access(js_ctx,fd))return NULL;
+	if (!fd||!fd->f_data||!jsint_can_access(js_ctx,fd))return NULL;
 
 	fc=jsint_find_object(fd,form_id);
 	if (!fc)return NULL;
 
 	*len=0;
 	
-	for (a=0;a<(fd->vs->form_info_len);a++)
-		if ((fd->vs->form_info)[a].form_num==fc->form_num)(*len)++;
+	foreach (fc2, fd->f_data->forms)
+		if (fc2->form_num==fc->form_num)(*len)++;
 
 	if (!(*len))return NULL;
 	
 	pole_Premysla_Zavorace=mem_alloc((*len)*sizeof(long));
 	if (!pole_Premysla_Zavorace)internal("Cannot allocate memory in js_upcall_get_form_elements.");
 	
-	for (a=0,b=0;a<(fd->vs->form_info_len);a++)
-		if ((fd->vs->form_info)[a].form_num==fc->form_num)
+	b=0;
+	foreach (fc2, fd->f_data->forms)
+		if (fc2->form_num==fc->form_num)
 		{
-			switch ((fd->vs->form_info)[a].type)
+			switch (fc2->type)
 			{
 				case FC_TEXT:		pole_Premysla_Zavorace[b]=JS_OBJ_T_TEXT; break;
 				case FC_PASSWORD:	pole_Premysla_Zavorace[b]=JS_OBJ_T_PASSWORD; break;
@@ -1866,9 +1887,11 @@ long *js_upcall_get_form_elements(void *data, long document_id, long form_id, in
 				case FC_RESET:		pole_Premysla_Zavorace[b]=JS_OBJ_T_RESET ; break;
 				case FC_HIDDEN:		pole_Premysla_Zavorace[b]=JS_OBJ_T_HIDDEN ; break;
 				case FC_BUTTON:		pole_Premysla_Zavorace[b]=JS_OBJ_T_BUTTON ; break;
-				default:internal("Invalid form element type.\n");
+				default: /* internal("Invalid form element type.\n"); */
+				(*len)--;
+				continue;
 			}
-			pole_Premysla_Zavorace[b]|=(a<<JS_OBJ_MASK_SIZE);
+			pole_Premysla_Zavorace[b]|=((fc2->g_ctrl_num)<<JS_OBJ_MASK_SIZE);
 			b++;
 		}
 	return pole_Premysla_Zavorace;
@@ -2253,6 +2276,12 @@ void js_upcall_set_form_element_value(void *bidak, long document_id, long ksunt_
 	
 	mem_free(hopla->fs->value);
 	hopla->fs->value=stracpy(name);
+	if (hopla->fs->state > strlen(hopla->fs->value))
+		hopla->fs->state = strlen(hopla->fs->value);
+	if ((ksunt_id&JS_OBJ_MASK) != JS_OBJ_T_TEXTAREA) {
+		if (hopla->fs->vpos > strlen(hopla->fs->value))
+			hopla->fs->vpos = strlen(hopla->fs->value);
+	}
 	mem_free(hopla);
 	if (name)mem_free(name);
 	redraw_document(fd);
@@ -3043,7 +3072,7 @@ void __add_all_recursive_in_fd(long **field, int *len, struct f_data_c *fd, stru
        	/* add all accessible frames */
        	foreach(ff,fd->subframes)
        		if (jsint_can_access(js_ctx,ff))
-       			if (!((*field)=__add_id(*field,len,js_upcall_get_frame_id(ff))))return;
+       			if (!((*field)=__add_fd_id(*field,len,js_upcall_get_frame_id(fd),js_upcall_get_frame_id(ff),ff->f_data?ff->f_data->opt.framename:NULL)))return;
 
 	if (!(fd->f_data))goto tady_uz_nic_peknyho_nebude;
 
@@ -3056,12 +3085,12 @@ void __add_all_recursive_in_fd(long **field, int *len, struct f_data_c *fd, stru
 			struct g_object_image goi;
 	
 			gi = (struct g_object_image *)((char *)fi + ((char *)(&goi) - (char *)(&(goi.image_list))));
-			if (!((*field)=__add_id(*field,len,JS_OBJ_T_IMAGE+((gi->id)<<JS_OBJ_MASK_SIZE))))return;
+			if (!((*field)=__add_fd_id(*field,len,js_upcall_get_frame_id(fd),JS_OBJ_T_IMAGE+((gi->id)<<JS_OBJ_MASK_SIZE),gi->name)))return;
 		}
 #endif
 	/* add all forms */
 	foreachback(fc,fd->f_data->forms)
-		if (!((*field)=__add_id(*field,len,((fc->form_num)<<JS_OBJ_MASK_SIZE)+JS_OBJ_T_FORM)))return;
+		if (!((*field)=__add_fd_id(*field,len,js_upcall_get_frame_id(fd),((fc->form_num)<<JS_OBJ_MASK_SIZE)+JS_OBJ_T_FORM,fc->form_name)))return;
 
 	/* add all form elements */
 	foreachback(fc,fd->f_data->forms)
@@ -3081,9 +3110,10 @@ void __add_all_recursive_in_fd(long **field, int *len, struct f_data_c *fd, stru
 				case FC_RESET:		tak_mu_to_ukaz|=JS_OBJ_T_RESET ; break;
 				case FC_HIDDEN:		tak_mu_to_ukaz|=JS_OBJ_T_HIDDEN ; break;
 				case FC_BUTTON:		tak_mu_to_ukaz|=JS_OBJ_T_BUTTON ; break;
-				default:internal("Invalid form element type.\n");
+				default:/* internal("Invalid form element type.\n"); */
+				tak_mu_to_ukaz=0;break;
 			}
-			if (tak_mu_to_ukaz&&!((*field)=__add_id(*field,len,tak_mu_to_ukaz)))return;
+			if (tak_mu_to_ukaz&&!((*field)=__add_fd_id(*field,len,js_upcall_get_frame_id(fd),tak_mu_to_ukaz,fc->name)))return;
 		}
 	
 tady_uz_nic_peknyho_nebude:
@@ -3094,6 +3124,11 @@ tady_uz_nic_peknyho_nebude:
 
 /* returns allocated field of all objects in the document (document.all)
  * size of the field will be stored in len
+ * the field has 3x more items than the number of objects
+ * field[x+0]==id of frame
+ * field[x+1]==id of the object
+ * field[x+2]==allocated unsigned char* with name of the object or NULL (when there's no name)
+ *
  * when an error occurs, returns NULL
  */
 long * js_upcall_get_all(void *chuligane, long document_id, int *len)

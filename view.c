@@ -5,7 +5,7 @@
 
 #include "links.h"
 
-struct view_state *create_vs()
+struct view_state *create_vs(void)
 {
 	struct view_state *vs;
 	if (!(vs = mem_calloc(sizeof(struct view_state)))) return NULL;

@@ -217,7 +217,7 @@ void shutdown_virtual_device(struct graphics_device *dev)
 	/*internal("shutdown_virtual_device: device not initialized");*/
 }
 
-void shutdown_virtual_devices()
+void shutdown_virtual_devices(void)
 {
 	int i;
 	if (!n_virtual_devices) {

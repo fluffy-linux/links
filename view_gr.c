@@ -157,7 +157,7 @@ void g_text_draw(struct f_data_c *fd, struct g_object_text *t, int x, int y)
 						if (print_all_textarea || j == t->link_order) while (xx < x + t->xw) {
 							struct style *st = t->style;
 							unsigned char *ppp = pp;
-							if (pp < ln->en) {
+							if (ln->st && pp < ln->en) {
 								FWD_UTF_8(pp);
 								memcpy(tx, ppp, pp - ppp);
 								tx[pp - ppp] = 0;
@@ -179,7 +179,7 @@ void g_text_draw(struct f_data_c *fd, struct g_object_text *t, int x, int y)
 							int aa;
 							unsigned char *a;
 							struct rect old;
-							if (pp < ln->en) a = memacpy(pp, ln->en - pp);
+							if (ln->st && pp < ln->en) a = memacpy(pp, ln->en - pp);
 							else a = stracpy("");
 							for (aa = 0; aa < form->cols; aa += 4) add_to_strn(&a, "____");
 							restrict_clip_area(fd->ses->term->dev, &old, x, 0, x + t->xw, fd->ses->term->dev->size.y2);
@@ -1086,7 +1086,7 @@ void g_find_next(struct f_data_c *f, int a)
 	d:draw_fd(f);
 }
 
-void init_grview()
+void init_grview(void)
 {
 	int i, w = g_text_width(bfu_style_wb_mono, " ");
 	for (i = 32; i < 128; i++) {

@@ -38,7 +38,7 @@ extern int js_all_conversions;
 lns fotr_je_lotr;
 long js_lengthid/*=0*/;
 long CStoString,CSvalueOf,CSMIN_VALUE,CSMAX_VALUE,CSNaN,CSlength,
-	CSindexOf,CSlastIndexOf,CSsubstring,CScharAt,CStoLowerCase,
+	CSindexOf,CSlastIndexOf,CSsubstring,CScharAt,CStoLowerCase,CSsubstr,
 	CStoUpperCase,CSsplit,CSparse,CSUTC;
 
 #define INTFUNC(a)	pna=buildin(a,context->namespace,context->lnamespace,context);\
@@ -70,7 +70,11 @@ long CStoString,CSvalueOf,CSMIN_VALUE,CSMAX_VALUE,CSNaN,CSlength,
 			pomvar->value=b; \
 			pomvar->mid=c; \
 			pomvar->handler=d;			
-		   
+
+#define CBIVAR1(a,b,c,d)	if(a){	BIVAR1(a,b,c,d); \
+					mem_free(a); \
+			}
+
 #define BUILDVAR(a,b) 	pomvar=buildin(a,context->namespace,context->lnamespace,context);\
 			pomvar->type=INTVAR; \
 			pomvar->value=b; \
@@ -444,6 +448,7 @@ void add_builtin(js_context*context)
 	CSindexOf=buildin("indexOf",context->namespace,context->lnamespace,context)->identifier;
 	CSlastIndexOf=buildin("lastIndexOf",context->namespace,context->lnamespace,context)->identifier;
 	CSsubstring=buildin("substring",context->namespace,context->lnamespace,context)->identifier;
+	CSsubstr=buildin("substr",context->namespace,context->lnamespace,context)->identifier;
 	CScharAt=buildin("charAt",context->namespace,context->lnamespace,context)->identifier;
 	CStoLowerCase=buildin("toLowerCase",context->namespace,context->lnamespace,context)->identifier;
 	CStoUpperCase=buildin("toUpperCase",context->namespace,context->lnamespace,context)->identifier;
@@ -1442,7 +1447,7 @@ void js_intern_fupcall(js_context*context,long klic,lns*variable)
 				pomstr=(char*)retval;
 			}
 			if(strlen(pomstr))
-			{	retval=(long)js_mem_alloc(strlen(pomstr));
+			{	retval=(long)js_mem_alloc(strlen(pomstr)+1);
 				strcpy((char*)retval,(char*)pomstr+strlen(pomstr2));
 			} else	retval=(long)stracpy1("");
 			js_mem_free(pomstr);
@@ -1736,6 +1741,7 @@ void js_intern_fupcall(js_context*context,long klic,lns*variable)
 			if(variable->identifier==CSvalueOf)
 			{	rettype=pomarg->typ;
 				retval=pomarg->argument;
+				js_mem_free(pomarg);
 			} else
 			
 				
@@ -1827,6 +1833,37 @@ void js_intern_fupcall(js_context*context,long klic,lns*variable)
 				retval=(long)pomstr;
 			} else
 			
+			if(variable->identifier==CSsubstr)
+			{	pomstr1=tostring(pomarg,context);
+				pomstr=js_mem_alloc(strlen(pomstr1)+1);
+				pomarg=getarg(&argy);
+				if(!pomarg) pomint=0;
+				else{	pomint=to32int(pomarg,context);
+					if(pomint>strlen(pomstr1))
+						pomint=pomint%strlen(pomstr1);
+					else while(pomint<0)
+						pomint+=strlen(pomstr1);
+				}
+				pomarg=getarg(&argy);
+				if(!pomarg) pomint1=strlen(pomstr1);
+				else{	pomint1=to32int(pomarg,context);
+					if(pomint1<=0)
+					{	if(!js_all_conversions)
+							js_error("Index out of range!",context); /* Uplne mimo - jako fyzici B-( */
+						pomint1=0;
+					}else{	if(pomint1>strlen(pomstr1))
+						{	if(!js_all_conversions)
+								js_error("Index out of range!",context);
+							pomint1=strlen(pomstr1);
+						}
+					}
+				}
+				strcpy(pomstr,pomstr1+pomint);
+				pomstr[pomint1]='\0';
+				js_mem_free(pomstr1);
+				rettype=STRING;
+				retval=(long)pomstr;
+			} else
 			
 			if(variable->identifier==CScharAt)
 			{	
@@ -2602,7 +2639,7 @@ void get_var_value(lns*pna,long* typ, long*value,js_context*context)
 			while(i<pomint)
 			{	snprintf(pomstr,DELKACISLA,"%d",i);
 				pomstr[DELKACISLA-1]='\0';
-				BIVAR1(pomstr,Canchorptr,policko[i],pna->handler);
+				BIVAR1(pomstr,Canchorptr,policko[i++],pna->handler);
 			}
 			js_mem_free(pomstr);
 			if(policko)mem_free(policko);
@@ -3202,11 +3239,11 @@ void get_var_value(lns*pna,long* typ, long*value,js_context*context)
 			
 		break;
 		case Call:
-#if 1
+#if 0
 			*typ=UNDEFINED;
 			*value=0;
 #endif		
-#if 0
+#if 1
 			*typ=ARRAY;
 			*value=(long)(pomns=js_mem_alloc(sizeof(plns)));
 			pomstr=js_mem_alloc(DELKACISLA+1);
@@ -3226,47 +3263,71 @@ void get_var_value(lns*pna,long* typ, long*value,js_context*context)
 			while(i<pomint)
 			{	snprintf(pomstr,DELKACISLA,"%d",i);
 				pomstr[DELKACISLA-1]='\0';
-				switch(jsint_object_type(policko[i]))
-				{	case JS_OBJ_T_TEXT:
-						BIVAR1(pomstr,Ctextptr,policko[i],pna->handler);
+				switch(jsint_object_type(policko[i+1]))
+				{	case JS_OBJ_T_LINK:
+						BIVAR1(pomstr,Clinkptr,policko[i+1],policko[i]);
+						CBIVAR1((char*)(policko[i+2]),Clinkptr,policko[i+1],policko[i]);
+					break;
+					case JS_OBJ_T_FORM:
+						BIVAR1(pomstr,Cformptr,policko[i+1],policko[i]);
+						CBIVAR1((char*)(policko[i+2]),Cformptr,policko[i+1],policko[i]);
+					break;
+					case JS_OBJ_T_ANCHOR:
+						BIVAR1(pomstr,Canchorptr,policko[i+1],policko[i]);
+						CBIVAR1((char*)(policko[i+2]),Canchorptr,policko[i+1],policko[i]);
+					break;
+					case JS_OBJ_T_TEXT:
+						BIVAR1(pomstr,Ctextptr,policko[i+1],policko[i]);
+						CBIVAR1((char*)(policko[i+2]),Ctextptr,policko[i+1],policko[i]);
 					break;
 					case JS_OBJ_T_PASSWORD:
-						BIVAR1(pomstr,Cpasswdptr,policko[i],pna->handler);
+						BIVAR1(pomstr,Cpasswdptr,policko[i+1],policko[i]);
+						CBIVAR1((char*)(policko[i+2]),Cpasswdptr,policko[i+1],policko[i]);
 					break;
 					case JS_OBJ_T_TEXTAREA:
-						BIVAR1(pomstr,Ctextarptr,policko[i],pna->handler);
+						BIVAR1(pomstr,Ctextarptr,policko[i+1],policko[i]);
+						CBIVAR1((char*)(policko[i+2]),Ctextarptr,policko[i+1],policko[i]);
 					break;
 					case JS_OBJ_T_CHECKBOX:
-						BIVAR1(pomstr,Cchkboxptr,policko[i],pna->handler);
+						BIVAR1(pomstr,Cchkboxptr,policko[i+1],policko[i]);
+						CBIVAR1((char*)(policko[i+2]),Cchkboxptr,policko[i+1],policko[i]);
 					break;
 					case JS_OBJ_T_RADIO:
-						BIVAR1(pomstr,Cradioptr,policko[i],pna->handler);
+						BIVAR1(pomstr,Cradioptr,policko[i+1],policko[i]);
+						CBIVAR1((char*)(policko[i+2]),Cradioptr,policko[i+1],policko[i]);
 					break;
 					case JS_OBJ_T_SELECT:
-						BIVAR1(pomstr,Cselectptr,policko[i],pna->handler);
+						BIVAR1(pomstr,Cselectptr,policko[i+1],policko[i]);
+						CBIVAR1((char*)(policko[i+2]),Cselectptr,policko[i+1],policko[i]);
 					break;
 					case JS_OBJ_T_SUBMIT:
-						BIVAR1(pomstr,Csubmitptr,policko[i],pna->handler);
+						BIVAR1(pomstr,Csubmitptr,policko[i+1],policko[i]);
+						CBIVAR1((char*)(policko[i+2]),Csubmitptr,policko[i+1],policko[i]);
 					break;
 					case JS_OBJ_T_RESET:
-						BIVAR1(pomstr,Cresetptr,policko[i],pna->handler);
+						BIVAR1(pomstr,Cresetptr,policko[i+1],policko[i]);
+						CBIVAR1((char*)(policko[i+2]),Cresetptr,policko[i+1],policko[i]);
 					break;
 					case JS_OBJ_T_HIDDEN:
-						BIVAR1(pomstr,Chiddenptr,policko[i],pna->handler);
+						BIVAR1(pomstr,Chiddenptr,policko[i+1],policko[i]);
+						CBIVAR1((char*)(policko[i+2]),Chiddenptr,policko[i+1],policko[i]);
 					break;
 					case JS_OBJ_T_BUTTON:
-						BIVAR1(pomstr,Cbuttonptr,policko[i],pna->handler);
+						BIVAR1(pomstr,Cbuttonptr,policko[i+1],policko[i]);
+						CBIVAR1((char*)(policko[i+2]),Cbuttonptr,policko[i+1],policko[i]);
 					break;
 					case JS_OBJ_T_FRAME:
 						BIVAR1(pomstr,Cframeptr,policko[i],policko[i]);
+						CBIVAR1((char*)(policko[i+2]),Cframeptr,policko[i],policko[i]);
 					break;
 					case JS_OBJ_T_IMAGE:
-						BIVAR1(pomstr,Cimageptr,policko[i],pna->handler);
+						BIVAR1(pomstr,Cimageptr,policko[i+1],policko[i]);
+						CBIVAR1((char*)(policko[i+2]),Cimageptr,policko[i+1],policko[i]);
 					break;
 					default: my_internal("GNU! To je typek!\n",context);
 					break;
 				}
-				i++;
+				i+=3;
 			}
 			js_mem_free(pomstr);
 			if(policko)mem_free(policko);

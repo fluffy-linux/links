@@ -934,7 +934,12 @@ printf("ConditionalExpression -> OrExpression\n");
 #ifdef BRUTALDEBUG
 printf("ConditionalExpression -> OrExpression?AssignmentExpression:AssignmentExpression\n");
 #endif
-
+	pom_vrchol=neterminal();
+	pom_vrchol->opcode=TIF;
+	pom_vrchol->arg[0]=(void*)$1;
+	pom_vrchol->arg[1]=(void*)$3;
+	pom_vrchol->arg[2]=(void*)$5;
+	$$=(long)pom_vrchol;
 };
 
 OrExpression:
