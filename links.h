@@ -1,5 +1,5 @@
 /* links.h
- * (c) 2002 Mikulas Patocka, Karel 'Clock' Kulhavy, Petr 'Clock' Kulhavy,
+ * (c) 2002 Mikulas Patocka, Karel 'Clock' Kulhavy, Petr 'Brain' Kulhavy,
  *          Martin 'PerM' Pergel
  * This file is a part of the Links program, released under GPL.
  */
@@ -2730,6 +2730,7 @@ void js_execute_code(struct javascript_context *, unsigned char *, int, void (*)
 
 
 extern struct history js_get_string_history;
+extern int js_manual_confirmation;
 
 struct js_state {
 	struct javascript_context *ctx;	/* kontext beziciho javascriptu??? */
@@ -3816,6 +3817,7 @@ struct http_bugs {
 	int allow_blacklist;
 	int bug_302_redirect;
 	int bug_post_no_keepalive;
+	int no_accept_charset;
 };
 
 extern struct http_bugs http_bugs;

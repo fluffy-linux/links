@@ -1,8 +1,99 @@
+=== Release 2.1pre10
+
+Sun May 18 12:20:48 MET DST 2003 Brain:
+
+	HTML entities in bookmark file
+
+Sat May 17 21:58:32 MET DST 2003 Brain:
+
+	Manual/automatic javascript action confirmation
+
+Sat May 10 23:15:24 cet 2003 Daniel Berlin <dan@cgsoftware.com>:
+
+	Cookies can contain whitespace (fixes bugzilla)
+
+Sat May 10 19:39:09 cet 2003 mikulas:
+
+	Fixed cookie not used when parsing of expiration date fails
+
+Wed May  7 21:31:38 MET DST 2003 Sergey Karpov <karpov@sai.msu.su>:
+
+	Fixed image alt displayed in incorrect codepage
+
+Mon May  5 19:22:17 MET DST 2003 Tamas Gervai <crown@tolna.net>:
+
+	Links icons
+
+Fri May  2 08:27:01 MET DST 2003 Brain:
+	
+	Submit/clean form in link menu of form elements
+
 === Release 2.1pre9
 
 Wed Feb 26 19:43:00 CET 2003 mikulas:
 	Fixed unability to move out of textarea
 
+Mon Apr 21 19:08:08 cet 2003 mikulas:
+
+	99 max connections
+
+Mon Apr 14 23:41:14 MET DST 2003 mikulas:
+
+	Connected frame lines
+
+Mon Apr 14 22:25:15 MET DST 2003 Guido Schimmels <guido.schimmels@freenet.de>:
+
+	Updated German translation
+
+Fri Apr 11 22:07:07 MET DST 2003 Karvinen Ilkka <ik@cs.tut.fi>:
+
+	Updated Finnish translation
+
+Fri Apr 11 22:01:29 MET DST 2003 "Anton 'Keeper' Kopyov" <keeper@dfipm.vpti.vladimir.ru>:
+
+	Updated Russian translation
+
+Fri Apr 11 21:52:42 MET DST 2003 mikulas:
+
+	Convert '\' to '/' in HTTP requests (Windowz ruleeeeez)
+
+Wed Apr  9 21:12:51 cet 2003 mikulas:
+
+	Allow relative redirects in downloads
+
+Thu Mar 27 17:15:12 MET 2003 Mátyás János <jani@mail.xubion.hu>:
+
+	Updated Hungarian translation
+
+Thu Mar 20 19:31:54 MET 2003 Sven Neumann <sven@convergence.de>:
+
+	DirectFB graphics driver
+
+Wed Mar 19 22:49:21 MET 2003 Andre Valente <a.valente@netcabo.pt>:
+
+	Portuguese translation
+
+Wed Mar 19 20:58:12 MET 2003 mikulas:
+
+	Do not allow more same associations or extensions
+
+Sat Mar 15 14:32:23 MET 2003 mikulas:
+
+	Option to not send Accept-Charset
+
+Thu Mar 13 14:05:12 MET 2003 Miroslav Tichy <tichm9am@ss1000.ms.mff.cuni.cz>:
+
+	Added several Greek letter pictures.
+
+Thu Feb 27 18:26:15 MET 2003 mikulas:
+
+	Coords in usemap can contain decimal point
+
+Thu Feb 27 18:14:11 MET 2003 Serge Winitzki <serge@cosmos.phy.tufts.edu>:
+
+	Updated Russian localization
+
+>>>>>>> 1.95
 === Release 2.1pre8
 
 Wed Feb 19 21:56:32 cet 2003 mikulas:

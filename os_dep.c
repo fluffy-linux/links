@@ -1182,7 +1182,7 @@ int start_thread(void (*fn)(void *, int), void *ptr, int l)
 		fn(ptr, p[1]);
 		write(p[1], "x", 1);
 		close(p[1]);
-		exit(0);
+		_exit(0);
 	}
 	if (f == -1) {
 		close(p[0]);

@@ -532,6 +532,10 @@ void do_image(struct g_part *p, struct image_description *im)
 					while (*p && (*p < '0' || *p > '9')) p++;
 					if (!*p) goto noc;
 					while (*p >= '0' && *p <= '9' && num < 10000000) num = num * 10 + *p - '0', p++;
+					if (*p == '.') {
+						p++;
+						while (*p >= '0' && *p <= '9') p++;
+					}
 					if (*p == '%' && num < 1000) {
 						int m = io->xw < io->yw ? io->xw : io->yw;
 						num = num * m / 100;

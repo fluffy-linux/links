@@ -1313,10 +1313,11 @@ static struct graphics_device* x_init_device(void)
 nic_nebude_bobankove:;
 	}
 	
-	wm_hints.flags=0;
+	wm_hints.flags=InputHint;
+	wm_hints.input=True;
 	if (x_icon)
 	{	
-		wm_hints.flags=IconPixmapHint;
+		wm_hints.flags=InputHint|IconPixmapHint;
 		wm_hints.icon_pixmap=x_icon;
 	}
 

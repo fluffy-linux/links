@@ -758,6 +758,21 @@ void draw_forms(struct terminal *t, struct f_data_c *f)
 	} while (l1++ < l2);
 }
 
+/* 0 -> 1 <- 2 v 3 ^ */
+
+unsigned char fr_trans[2][4] = {{0xb3, 0xc3, 0xb4, 0xc5}, {0xc4, 0xc2, 0xc1, 0xc5}};
+
+void set_xchar(struct terminal *t, int x, int y, unsigned dir)
+{
+	unsigned c;
+	if (x < 0 || x >= t->x || y < 0 || y >= t->y) return;
+	c = get_char(t, x, y);
+	if (!(c & ATTR_FRAME)) return;
+	c &= 0xff;
+	if (c == fr_trans[dir / 2][0]) set_only_char(t, x, y, fr_trans[dir / 2][1 + (dir & 1)] | ATTR_FRAME);
+	else if (c == fr_trans[dir / 2][2 - (dir & 1)]) set_only_char(t, x, y, fr_trans[dir / 2][3] | ATTR_FRAME);
+}
+
 void draw_frame_lines(struct terminal *t, struct frameset_desc *fsd, int xp, int yp)
 {
 	int i, j;
@@ -769,8 +784,14 @@ void draw_frame_lines(struct terminal *t, struct frameset_desc *fsd, int xp, int
 		x = xp - 1;
 		for (i = 0; i < fsd->x; i++) {
 			int wwx = fsd->f[i].xw;
-			if (i) fill_area(t, x, y + 1, 1, wwy, 179 | ATTR_FRAME);
-			if (j) fill_area(t, x + 1, y, wwx, 1, 196 | ATTR_FRAME);
+			if (i) {
+				fill_area(t, x, y + 1, 1, wwy, 179 | ATTR_FRAME);
+				if (j == fsd->y - 1) set_xchar(t, x, y + wwy + 1, 3);
+			} else if (j) set_xchar(t, x, y, 0);
+			if (j) {
+				fill_area(t, x + 1, y, wwx, 1, 196 | ATTR_FRAME);
+				if (i == fsd->x - 1) set_xchar(t, x + wwx + 1, y, 1);
+			} else if (i) set_xchar(t, x, y, 2);
 			if (i && j) set_char(t, x, y, 197 | ATTR_FRAME);
 			/*if (fsd->f[j * fsd->x + i].subframe) {
 				draw_frame_lines(t, fsd->f[j * fsd->x + i].subframe, x + 1, y + 1);
@@ -1127,7 +1148,7 @@ int has_form_submit(struct f_data *f, struct form_control *form)
 {
 	struct form_control *i;
 	int q = 0;
-	if (F) return 0;
+	/*if (F) return 0;*/
 	foreach (i, f->forms) if (i->form_num == form->form_num) {
 		if ((i->type == FC_SUBMIT || i->type == FC_IMAGE)) return 1;
 		q = 1;
@@ -1536,6 +1557,8 @@ void set_frame(struct session *ses, struct f_data_c *f, int a)
 	goto_url_not_from_dialog(ses, f->loc->url);
 }
 
+int g_next_link(struct f_data_c *fd, int dir); /* jsem prase, ale nechce se mi to cely prekompilovavat po zasahu do links.h */
+
 /* pokud je a==1, tak se nebude submitovat formular, kdyz kliknu na input field a formular nema submit */
 int enter(struct session *ses, struct f_data_c *f, int a)
 {
@@ -1623,12 +1646,15 @@ int enter(struct session *ses, struct f_data_c *f, int a)
 		}
 #endif
 #ifdef G
-		if (F) {
+		if (F && a) {
 			ses->locked_link = 1;
 			return 2;
 		}
 #endif
-		down(ses, f, 0);
+		if (!F) down(ses, f, 0);
+#ifdef G
+		else g_next_link(f, 1);
+#endif
 		return 1;
 	}
 	internal("bad link type %d", link->type);
@@ -2601,6 +2627,34 @@ void send_download(struct terminal *term, void *xxx, struct session *ses)
 		query_file(ses, ses->dn_url, start_download, NULL);
 }
 
+void send_submit(struct terminal *term, void *xxx, struct session *ses)
+{
+	int has_onsubmit;
+	struct form_control *form; 
+	struct f_data_c *fd = current_frame(ses);
+	unsigned char *u;
+
+	if (!fd) return;
+	if (fd->vs->current_link == -1) return;
+	if (!(form=(fd->f_data->links[fd->vs->current_link]).form)) return;
+	u=get_form_url(ses,fd,form,&has_onsubmit);
+	goto_url_f(fd->ses,NULL,u,NULL,fd,form->form_num, has_onsubmit,0);
+	mem_free(u);
+	draw_fd(fd);
+}
+
+void send_reset(struct terminal *term, void *xxx, struct session *ses)
+{
+	struct form_control *form; 
+	struct f_data_c *fd = current_frame(ses);
+
+	if (!fd) return;
+	if (fd->vs->current_link == -1) return;
+	if (!(form=(fd->f_data->links[fd->vs->current_link]).form)) return;
+	reset_form(fd,form->form_num);
+	draw_fd(fd);
+}
+
 void copy_link_location(struct terminal *term, void *xxx, struct session *ses)
 {
 	unsigned char *current_link = print_current_link(ses);
@@ -2758,6 +2812,13 @@ void link_menu(struct terminal *term, void *xxx, struct session *ses)
 
 		}
 	}
+	if ((link->type == L_CHECKBOX || link->type == L_SELECT || link->type == L_FIELD || link->type == L_AREA) && link->form){
+		int c = can_open_in_new(term);
+		add_to_menu(&mi, TEXT(T_SUBMIT_FORM), "", TEXT(T_HK_SUBMIT_FORM), MENU_FUNC send_submit, NULL, 0);
+		if (c && link->form->method == FM_GET) add_to_menu(&mi, TEXT(T_SUBMIT_FORM_AND_OPEN_IN_NEW_WINDOW), c - 1 ? ">" : "", TEXT(T_HK_SUBMIT_FORM_AND_OPEN_IN_NEW_WINDOW), MENU_FUNC open_in_new_window, send_open_in_new_xterm, c - 1);
+		if (!anonymous) add_to_menu(&mi, TEXT(T_SUBMIT_FORM_AND_DOWNLOAD), "d", TEXT(T_HK_SUBMIT_FORM_AND_DOWNLOAD), MENU_FUNC send_download, NULL, 0);
+		add_to_menu(&mi, TEXT(T_RESET_FORM), "", TEXT(T_HK_RESET_FORM), MENU_FUNC send_reset, NULL, 0);
+	}
 	if (link->type == L_BUTTON && link->form) {
 		if (link->form->type == FC_RESET) add_to_menu(&mi, TEXT(T_RESET_FORM), "", TEXT(T_HK_RESET_FORM), MENU_FUNC send_enter, NULL, 0);
 		else if (link->form->type==FC_BUTTON);
@@ -2824,7 +2885,10 @@ unsigned char *print_current_linkx(struct f_data_c *fd, struct terminal *term)
 			if (l->img_alt)
 			{
 				unsigned char *txt;
-				txt = convert_string(convert_table, l->img_alt, strlen(l->img_alt), &fd->f_data->opt);
+				struct conv_table* ct;
+
+				ct=get_translation_table(fd->f_data->cp,fd->f_data->opt.cp);
+				txt = convert_string(ct, l->img_alt, strlen(l->img_alt), &fd->f_data->opt);
 				add_to_str(&m, &ll, txt);
 				mem_free(txt);
 			}

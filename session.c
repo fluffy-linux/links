@@ -466,7 +466,8 @@ void download_data(struct status *stat, struct download *down)
 	if (ce->redirect && down->redirect_cnt++ < MAX_REDIRECTS) {
 		unsigned char *u, *p;
 		if (stat->state >= 0) change_connection(&down->stat, NULL, PRI_CANCEL);
-		u = stracpy(ce->redirect);
+		u = join_urls(down->url, ce->redirect);
+		if (!u) goto x;
 		if (!http_bugs.bug_302_redirect) if (!ce->redirect_get && (p = strchr(down->url, POST_CHAR))) add_to_strn(&u, p);
 		mem_free(down->url);
 		down->url = u;
@@ -487,6 +488,7 @@ void download_data(struct status *stat, struct download *down)
 			msg_box(get_download_ses(down)->term, getml(msg, NULL), TEXT(T_WARNING), AL_CENTER | AL_EXTD_TEXT, TEXT(T_DO_YOU_WANT_TO_FOLLOW_REDIRECT_AND_POST_FORM_DATA_TO_URL), "", msg, "?", NULL, down, 3, TEXT(T_YES), down_post_yes, B_ENTER, TEXT(T_NO), down_post_no, 0, TEXT(T_CANCEL), down_post_cancel, B_ESC);
 		}*/
 	}
+	x:
 	foreach(frag, ce->frag) if (frag->offset <= down->last_pos && frag->offset + frag->length > down->last_pos) {
 		int w;
 #ifdef HAVE_OPEN_PREALLOC

@@ -201,7 +201,7 @@ void http_send_header(struct connection *c)
 		mem_free(uu);
 		uu = nu;
 		goto a;
-	}
+	} else if (*sp == '\\') *sp = '/';
 	add_to_str(&hdr, &l, uu);
 	mem_free(uu);
 	if (!http10) add_to_str(&hdr, &l, " HTTP/1.1\r\n");
@@ -285,7 +285,7 @@ void http_send_header(struct connection *c)
 		else accept_charset = "";
 		mem_free(ac);
 	}
-	if (!(info->bl_flags & BL_NO_CHARSET)) add_to_str(&hdr, &l, accept_charset);
+	if (!(info->bl_flags & BL_NO_CHARSET) && !http_bugs.no_accept_charset) add_to_str(&hdr, &l, accept_charset);
 	if (!http10) {
 		if (upcase(c->url[0]) != 'P') add_to_str(&hdr, &l, "Connection: ");
 		else add_to_str(&hdr, &l, "Proxy-Connection: ");
