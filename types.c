@@ -132,9 +132,10 @@ static unsigned char *assoc_type_item(struct terminal *term, struct list *data, 
 	return txt1;
 }
 
-void menu_assoc_manager(struct terminal *term,void *fcp,struct session *ses)
+void menu_assoc_manager(struct terminal *term, void *fcp, void *ses_)
 {
-	create_list_window(&assoc_ld,&assoc,term,ses);
+	struct session *ses = (struct session *)ses_;
+	create_list_window(&assoc_ld,&assoc, term, ses);
 }
 
 static unsigned char * const ct_msg[] = {
@@ -510,9 +511,10 @@ static unsigned char *ext_type_item(struct terminal *term, struct list *data, in
 }
 
 
-void menu_ext_manager(struct terminal *term,void *fcp,struct session *ses)
+void menu_ext_manager(struct terminal *term, void *fcp, void *ses_)
 {
-	create_list_window(&ext_ld,&extensions,term,ses);
+	struct session *ses = (struct session *)ses_;
+	create_list_window(&ext_ld, &extensions, term, ses);
 }
 
 static unsigned char * const ext_msg[] = {
@@ -822,8 +824,10 @@ static unsigned char *canonical_compressed_ext(unsigned char *ext, unsigned char
 	len = ext_end - ext;
 	if (len == 3 && !casecmp(ext, cast_uchar "tgz", 3)) return cast_uchar "gz";
 	if (len == 3 && !casecmp(ext, cast_uchar "tbz", 3)) return cast_uchar "bz2";
+	if (len == 3 && !casecmp(ext, cast_uchar "txz", 3)) return cast_uchar "xz";
 	if (len == 6 && !casecmp(ext, cast_uchar "tar-gz", 3)) return cast_uchar "gz";
 	if (len == 7 && !casecmp(ext, cast_uchar "tar-bz2", 3)) return cast_uchar "bz2";
+	if (len == 6 && !casecmp(ext, cast_uchar "tar-xz", 3)) return cast_uchar "xz";
 	return NULL;
 }
 
@@ -1103,7 +1107,7 @@ struct assoc *get_type_assoc(struct terminal *term, unsigned char *type, int *n)
 	*n = count;
 	if (!count) return NULL;
 	if ((unsigned)count > MAXINT / sizeof(struct assoc)) overalloc();
-	assoc_array = mem_alloc(count*sizeof(struct assoc));
+	assoc_array = mem_alloc(count * sizeof(struct assoc));
 	count = 0;
 	foreach(struct list, l, ll, assoc.list_entry) {
 		struct assoc *a = get_struct(l, struct assoc, head);

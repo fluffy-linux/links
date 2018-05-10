@@ -152,6 +152,7 @@ static void dos_mouse_enqueue(int x, int y, int b)
 		dos_mouse_queue_n--;
 		goto set_last;
 	}
+	if ((unsigned)dos_mouse_queue_n > (unsigned)MAXINT / sizeof(struct links_event) - 1) overalloc();
 	dos_mouse_queue = mem_realloc(dos_mouse_queue, (dos_mouse_queue_n + 1) * sizeof(struct links_event));
 set_last:
 	dos_mouse_queue[dos_mouse_queue_n].ev = EV_MOUSE;

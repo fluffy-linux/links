@@ -65,10 +65,10 @@ unsigned char *base64_encode(unsigned char *in, int inlen, unsigned char *prefix
 
 static unsigned char *basic_encode(unsigned char *user, unsigned char *password)
 {
-	unsigned char *e, *p = mem_alloc(strlen(cast_const_char user) + strlen(cast_const_char password) + 2);
-	strcpy(cast_char p, cast_const_char user);
-	strcat(cast_char p, ":");
-	strcat(cast_char p, cast_const_char password);
+	unsigned char *e, *p;
+	p = stracpy(user);
+	add_to_strn(&p, cast_uchar ":");
+	add_to_strn(&p, password);
 	e = base64_encode(p, (int)strlen(cast_const_char p), cast_uchar "", cast_uchar "", -1);
 	mem_free(p);
 	return e;

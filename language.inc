@@ -680,6 +680,9 @@ static_const struct translation translation_bahasa_indonesian [] = {
   {T_HK_WINDOW, "W" },
   {T_HK_FULL_SCREEN, "F" },
   {T_HK_BEOS_TERMINAL, "B" },
+  {T_URL_MANUAL, NULL },
+  {T_URL_HOMEPAGE, NULL },
+  {T_URL_CALIBRATION, NULL },
   { 0, NULL }
 };
 
@@ -1363,6 +1366,9 @@ static_const struct translation translation_belarusian [] = {
   {T_HK_WINDOW, NULL },
   {T_HK_FULL_SCREEN, NULL },
   {T_HK_BEOS_TERMINAL, NULL },
+  {T_URL_MANUAL, NULL },
+  {T_URL_HOMEPAGE, NULL },
+  {T_URL_CALIBRATION, NULL },
   { 0, NULL }
 };
 
@@ -2046,6 +2052,9 @@ static_const struct translation translation_brazilian_portuguese [] = {
   {T_HK_WINDOW, "W" },
   {T_HK_FULL_SCREEN, "F" },
   {T_HK_BEOS_TERMINAL, "B" },
+  {T_URL_MANUAL, NULL },
+  {T_URL_HOMEPAGE, NULL },
+  {T_URL_CALIBRATION, NULL },
   { 0, NULL }
 };
 
@@ -2729,6 +2738,9 @@ static_const struct translation translation_bulgarian [] = {
   {T_HK_WINDOW, NULL },
   {T_HK_FULL_SCREEN, NULL },
   {T_HK_BEOS_TERMINAL, NULL },
+  {T_URL_MANUAL, NULL },
+  {T_URL_HOMEPAGE, NULL },
+  {T_URL_CALIBRATION, NULL },
   { 0, NULL }
 };
 
@@ -3412,6 +3424,9 @@ static_const struct translation translation_catalan [] = {
   {T_HK_WINDOW, "W" },
   {T_HK_FULL_SCREEN, "F" },
   {T_HK_BEOS_TERMINAL, "B" },
+  {T_URL_MANUAL, NULL },
+  {T_URL_HOMEPAGE, NULL },
+  {T_URL_CALIBRATION, NULL },
   { 0, NULL }
 };
 
@@ -4095,6 +4110,9 @@ static_const struct translation translation_croatian [] = {
   {T_HK_WINDOW, "W" },
   {T_HK_FULL_SCREEN, "F" },
   {T_HK_BEOS_TERMINAL, "B" },
+  {T_URL_MANUAL, NULL },
+  {T_URL_HOMEPAGE, NULL },
+  {T_URL_CALIBRATION, NULL },
   { 0, NULL }
 };
 
@@ -4778,6 +4796,9 @@ static_const struct translation translation_czech [] = {
   {T_HK_WINDOW, "O" },
   {T_HK_FULL_SCREEN, "C" },
   {T_HK_BEOS_TERMINAL, "B" },
+  {T_URL_MANUAL, "http://links.twibright.com/user.html" },
+  {T_URL_HOMEPAGE, "http://links.twibright.com/index_cz.php" },
+  {T_URL_CALIBRATION, "http://links.twibright.com/kalibrace.html" },
   { 0, NULL }
 };
 
@@ -5461,6 +5482,9 @@ static_const struct translation translation_danish [] = {
   {T_HK_WINDOW, "W" },
   {T_HK_FULL_SCREEN, "F" },
   {T_HK_BEOS_TERMINAL, "B" },
+  {T_URL_MANUAL, NULL },
+  {T_URL_HOMEPAGE, NULL },
+  {T_URL_CALIBRATION, NULL },
   { 0, NULL }
 };
 
@@ -6144,6 +6168,9 @@ static_const struct translation translation_dutch [] = {
   {T_HK_WINDOW, "W" },
   {T_HK_FULL_SCREEN, "F" },
   {T_HK_BEOS_TERMINAL, "B" },
+  {T_URL_MANUAL, NULL },
+  {T_URL_HOMEPAGE, NULL },
+  {T_URL_CALIBRATION, NULL },
   { 0, NULL }
 };
 
@@ -6827,6 +6854,9 @@ static_const struct translation translation_english [] = {
   {T_HK_WINDOW, "W" },
   {T_HK_FULL_SCREEN, "F" },
   {T_HK_BEOS_TERMINAL, "B" },
+  {T_URL_MANUAL, "http://links.twibright.com/user_en.html" },
+  {T_URL_HOMEPAGE, "http://links.twibright.com/" },
+  {T_URL_CALIBRATION, "http://links.twibright.com/calibration.html" },
   { 0, NULL }
 };
 
@@ -7510,6 +7540,9 @@ static_const struct translation translation_estonian [] = {
   {T_HK_WINDOW, NULL },
   {T_HK_FULL_SCREEN, NULL },
   {T_HK_BEOS_TERMINAL, NULL },
+  {T_URL_MANUAL, NULL },
+  {T_URL_HOMEPAGE, NULL },
+  {T_URL_CALIBRATION, NULL },
   { 0, NULL }
 };
 
@@ -8193,6 +8226,9 @@ static_const struct translation translation_finnish [] = {
   {T_HK_WINDOW, "W" },
   {T_HK_FULL_SCREEN, "F" },
   {T_HK_BEOS_TERMINAL, "B" },
+  {T_URL_MANUAL, NULL },
+  {T_URL_HOMEPAGE, NULL },
+  {T_URL_CALIBRATION, NULL },
   { 0, NULL }
 };
 
@@ -8876,6 +8912,9 @@ static_const struct translation translation_french [] = {
   {T_HK_WINDOW, "W" },
   {T_HK_FULL_SCREEN, "F" },
   {T_HK_BEOS_TERMINAL, "B" },
+  {T_URL_MANUAL, NULL },
+  {T_URL_HOMEPAGE, NULL },
+  {T_URL_CALIBRATION, NULL },
   { 0, NULL }
 };
 
@@ -9559,6 +9598,9 @@ static_const struct translation translation_galician [] = {
   {T_HK_WINDOW, "W" },
   {T_HK_FULL_SCREEN, "F" },
   {T_HK_BEOS_TERMINAL, "B" },
+  {T_URL_MANUAL, NULL },
+  {T_URL_HOMEPAGE, NULL },
+  {T_URL_CALIBRATION, NULL },
   { 0, NULL }
 };
 
@@ -10242,6 +10284,9 @@ static_const struct translation translation_german [] = {
   {T_HK_WINDOW, "W" },
   {T_HK_FULL_SCREEN, "F" },
   {T_HK_BEOS_TERMINAL, "B" },
+  {T_URL_MANUAL, NULL },
+  {T_URL_HOMEPAGE, NULL },
+  {T_URL_CALIBRATION, NULL },
   { 0, NULL }
 };
 
@@ -10925,6 +10970,9 @@ static_const struct translation translation_greek [] = {
   {T_HK_WINDOW, "W" },
   {T_HK_FULL_SCREEN, "F" },
   {T_HK_BEOS_TERMINAL, "B" },
+  {T_URL_MANUAL, NULL },
+  {T_URL_HOMEPAGE, NULL },
+  {T_URL_CALIBRATION, NULL },
   { 0, NULL }
 };
 
@@ -11608,6 +11656,9 @@ static_const struct translation translation_hungarian [] = {
   {T_HK_WINDOW, "W" },
   {T_HK_FULL_SCREEN, "F" },
   {T_HK_BEOS_TERMINAL, "B" },
+  {T_URL_MANUAL, NULL },
+  {T_URL_HOMEPAGE, NULL },
+  {T_URL_CALIBRATION, NULL },
   { 0, NULL }
 };
 
@@ -12291,6 +12342,9 @@ static_const struct translation translation_icelandic [] = {
   {T_HK_WINDOW, "W" },
   {T_HK_FULL_SCREEN, "F" },
   {T_HK_BEOS_TERMINAL, "B" },
+  {T_URL_MANUAL, NULL },
+  {T_URL_HOMEPAGE, NULL },
+  {T_URL_CALIBRATION, NULL },
   { 0, NULL }
 };
 
@@ -12974,6 +13028,9 @@ static_const struct translation translation_italian [] = {
   {T_HK_WINDOW, "W" },
   {T_HK_FULL_SCREEN, "F" },
   {T_HK_BEOS_TERMINAL, "B" },
+  {T_URL_MANUAL, NULL },
+  {T_URL_HOMEPAGE, NULL },
+  {T_URL_CALIBRATION, NULL },
   { 0, NULL }
 };
 
@@ -13657,6 +13714,9 @@ static_const struct translation translation_lithuanian [] = {
   {T_HK_WINDOW, "W" },
   {T_HK_FULL_SCREEN, "F" },
   {T_HK_BEOS_TERMINAL, "B" },
+  {T_URL_MANUAL, NULL },
+  {T_URL_HOMEPAGE, NULL },
+  {T_URL_CALIBRATION, NULL },
   { 0, NULL }
 };
 
@@ -14340,6 +14400,9 @@ static_const struct translation translation_norwegian [] = {
   {T_HK_WINDOW, "W" },
   {T_HK_FULL_SCREEN, "F" },
   {T_HK_BEOS_TERMINAL, "B" },
+  {T_URL_MANUAL, NULL },
+  {T_URL_HOMEPAGE, NULL },
+  {T_URL_CALIBRATION, NULL },
   { 0, NULL }
 };
 
@@ -15023,6 +15086,9 @@ static_const struct translation translation_polish [] = {
   {T_HK_WINDOW, "O" },
   {T_HK_FULL_SCREEN, "P" },
   {T_HK_BEOS_TERMINAL, "B" },
+  {T_URL_MANUAL, NULL },
+  {T_URL_HOMEPAGE, NULL },
+  {T_URL_CALIBRATION, NULL },
   { 0, NULL }
 };
 
@@ -15706,6 +15772,9 @@ static_const struct translation translation_portuguese [] = {
   {T_HK_WINDOW, "W" },
   {T_HK_FULL_SCREEN, "F" },
   {T_HK_BEOS_TERMINAL, "B" },
+  {T_URL_MANUAL, NULL },
+  {T_URL_HOMEPAGE, NULL },
+  {T_URL_CALIBRATION, NULL },
   { 0, NULL }
 };
 
@@ -16389,6 +16458,9 @@ static_const struct translation translation_romanian [] = {
   {T_HK_WINDOW, "F" },
   {T_HK_FULL_SCREEN, "E" },
   {T_HK_BEOS_TERMINAL, "B" },
+  {T_URL_MANUAL, NULL },
+  {T_URL_HOMEPAGE, NULL },
+  {T_URL_CALIBRATION, NULL },
   { 0, NULL }
 };
 
@@ -17072,6 +17144,9 @@ static_const struct translation translation_russian [] = {
   {T_HK_WINDOW, NULL },
   {T_HK_FULL_SCREEN, NULL },
   {T_HK_BEOS_TERMINAL, NULL },
+  {T_URL_MANUAL, NULL },
+  {T_URL_HOMEPAGE, NULL },
+  {T_URL_CALIBRATION, NULL },
   { 0, NULL }
 };
 
@@ -17755,6 +17830,9 @@ static_const struct translation translation_serbian [] = {
   {T_HK_WINDOW, "\277" },
   {T_HK_FULL_SCREEN, "\306" },
   {T_HK_BEOS_TERMINAL, "B" },
+  {T_URL_MANUAL, NULL },
+  {T_URL_HOMEPAGE, NULL },
+  {T_URL_CALIBRATION, NULL },
   { 0, NULL }
 };
 
@@ -18438,6 +18516,9 @@ static_const struct translation translation_slovak [] = {
   {T_HK_WINDOW, "O" },
   {T_HK_FULL_SCREEN, "C" },
   {T_HK_BEOS_TERMINAL, "B" },
+  {T_URL_MANUAL, "http://links.twibright.com/user.html" },
+  {T_URL_HOMEPAGE, "http://links.twibright.com/index_cz.php" },
+  {T_URL_CALIBRATION, "http://links.twibright.com/kalibrace.html" },
   { 0, NULL }
 };
 
@@ -19121,6 +19202,9 @@ static_const struct translation translation_spanish [] = {
   {T_HK_WINDOW, "W" },
   {T_HK_FULL_SCREEN, "F" },
   {T_HK_BEOS_TERMINAL, "B" },
+  {T_URL_MANUAL, NULL },
+  {T_URL_HOMEPAGE, NULL },
+  {T_URL_CALIBRATION, NULL },
   { 0, NULL }
 };
 
@@ -19804,6 +19888,9 @@ static_const struct translation translation_swedish [] = {
   {T_HK_WINDOW, "W" },
   {T_HK_FULL_SCREEN, "F" },
   {T_HK_BEOS_TERMINAL, "B" },
+  {T_URL_MANUAL, NULL },
+  {T_URL_HOMEPAGE, NULL },
+  {T_URL_CALIBRATION, NULL },
   { 0, NULL }
 };
 
@@ -20487,6 +20574,9 @@ static_const struct translation translation_swiss_german [] = {
   {T_HK_WINDOW, "W" },
   {T_HK_FULL_SCREEN, "F" },
   {T_HK_BEOS_TERMINAL, "B" },
+  {T_URL_MANUAL, NULL },
+  {T_URL_HOMEPAGE, NULL },
+  {T_URL_CALIBRATION, NULL },
   { 0, NULL }
 };
 
@@ -21170,6 +21260,9 @@ static_const struct translation translation_turkish [] = {
   {T_HK_WINDOW, "P" },
   {T_HK_FULL_SCREEN, "T" },
   {T_HK_BEOS_TERMINAL, "B" },
+  {T_URL_MANUAL, NULL },
+  {T_URL_HOMEPAGE, NULL },
+  {T_URL_CALIBRATION, NULL },
   { 0, NULL }
 };
 
@@ -21853,6 +21946,9 @@ static_const struct translation translation_ukrainian [] = {
   {T_HK_WINDOW, NULL },
   {T_HK_FULL_SCREEN, NULL },
   {T_HK_BEOS_TERMINAL, NULL },
+  {T_URL_MANUAL, NULL },
+  {T_URL_HOMEPAGE, NULL },
+  {T_URL_CALIBRATION, NULL },
   { 0, NULL }
 };
 
@@ -22536,6 +22632,9 @@ static_const struct translation translation_upper_sorbian [] = {
   {T_HK_WINDOW, NULL },
   {T_HK_FULL_SCREEN, NULL },
   {T_HK_BEOS_TERMINAL, NULL },
+  {T_URL_MANUAL, NULL },
+  {T_URL_HOMEPAGE, NULL },
+  {T_URL_CALIBRATION, NULL },
   { 0, NULL }
 };
 

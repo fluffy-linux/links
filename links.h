@@ -58,6 +58,9 @@
 #ifdef HAVE_STRING_H
 #include <string.h>
 #endif
+#ifdef HAVE_BSD_STRING_H
+#include <bsd/string.h>
+#endif
 #ifdef HAVE_STRINGS_H
 #include <strings.h>
 #endif
@@ -380,6 +383,9 @@ size_t strlen(const char *s);
 #endif
 #ifndef HAVE_STRCPY
 char *strcpy(char *dst, const char *src);
+#endif
+#ifndef HAVE_STRNCPY
+char *strncpy(char *dst, const char *src, size_t len);
 #endif
 #ifndef HAVE_STRCHR
 char *strchr(const char *s, int c);
@@ -842,7 +848,7 @@ long strtolx(unsigned char *c, unsigned char **end);
 #endif
 my_strtoll_t my_strtoll(unsigned char *string, unsigned char **end);
 
-unsigned char *safe_strncpy(unsigned char *dst, const unsigned char *src, size_t dst_size);
+void safe_strncpy(unsigned char *dst, const unsigned char *src, size_t dst_size);
 #ifdef JS
 void skip_nonprintable(unsigned char *txt);
 #endif
@@ -913,7 +919,7 @@ struct terminal;
 struct open_in_new {
 	unsigned char *text;
 	unsigned char *hk;
-	int (*open_window_fn)(struct terminal *, unsigned char *, unsigned char *);
+	int (* const *open_window_fn)(struct terminal *, unsigned char *, unsigned char *);
 };
 
 void close_fork_tty(void);
@@ -945,6 +951,8 @@ void setcooked(int ctl);
 void want_draw(void);
 void done_draw(void);
 void terminate_osdep(void);
+void save_gpm_signals(void);
+void restore_gpm_signals(void);
 void *handle_mouse(int, void (*)(void *, unsigned char *, int), void *);
 void unhandle_mouse(void *);
 void add_gpm_version(unsigned char **s, int *l);
@@ -1670,6 +1678,7 @@ void mms_func(struct session *, unsigned char *);
 #define KBD_SHIFT	1
 #define KBD_CTRL	2
 #define KBD_ALT		4
+#define KBD_PASTE	8
 
 void handle_trm(int, int, int, int, int, void *, int);
 void free_all_itrms(void);
@@ -1804,10 +1813,6 @@ struct graphics_driver {
 	/* dest must have x and y filled in when get_empty_bitmap is called */
 	int (*get_empty_bitmap)(struct bitmap *dest);
 
-	/* dest must have x and y filled in when get_filled_bitmap is called. */
-	/* bitmap is created, pre-filled with n_bytes of pattern, and registered */
-	/*int (*get_filled_bitmap)(struct bitmap *dest, long color);*/
-
 	void (*register_bitmap)(struct bitmap *bmp);
 
 	void *(*prepare_strip)(struct bitmap *bmp, int top, int lines);
@@ -1816,7 +1821,6 @@ struct graphics_driver {
 	/* Must not touch x and y. Suitable for re-registering. */
 	void (*unregister_bitmap)(struct bitmap *bmp);
 	void (*draw_bitmap)(struct graphics_device *dev, struct bitmap *hndl, int x, int y);
-	/*void (*draw_bitmaps)(struct graphics_device *dev, struct bitmap **hndls, int n, int x, int y);*/
 
 	/* Input into get_color has gamma 1/display_gamma.
 	 * Input of 255 means exactly the largest sample the display is able to produce.
@@ -2243,6 +2247,7 @@ struct terminal {
 #endif
 #if defined(G) || defined(ENABLE_UTF8)
 	unsigned char utf8_buffer[7];
+	int utf8_paste_mode;
 #endif
 	list_entry_last
 };
@@ -3231,6 +3236,7 @@ struct f_data_c {
 	unsigned char *onload_frameset_code;
 #endif
 	unsigned char scrolling;
+	unsigned char last_captured;
 
 	list_entry_last
 };
@@ -3374,8 +3380,8 @@ int test_abort_downloads_to_file(unsigned char *, unsigned char *, int);
 void abort_all_downloads(void);
 unsigned char *download_percentage(struct download *down, int pad);
 void download_window_function(struct dialog_data *dlg);
-void display_download(struct terminal *, struct download *, struct session *);
-struct f_data *cached_format_html(struct f_data_c *fd, struct object_request *rq, unsigned char *url, struct document_options *opt, int *cch);
+void display_download(struct terminal *, void *, void *);
+struct f_data *cached_format_html(struct f_data_c *fd, struct object_request *rq, unsigned char *url, struct document_options *opt, int *cch, int report_status);
 struct f_data_c *create_f_data_c(struct session *, struct f_data_c *);
 void reinit_f_data_c(struct f_data_c *);
 int f_data_c_allow_flags(struct f_data_c *fd);
@@ -3391,9 +3397,9 @@ void goto_url(void *, unsigned char *);
 void goto_url_utf8(struct session *, unsigned char *);
 void goto_url_not_from_dialog(struct session *, unsigned char *, struct f_data_c *);
 void goto_imgmap(struct session *ses, struct f_data_c *fd, unsigned char *url, unsigned char *href, unsigned char *target);
-void map_selected(struct terminal *term, struct link_def *ld, struct session *ses);
+void map_selected(struct terminal *term, void *ld, void *ses_);
 void go_back(struct session *, int);
-void go_backwards(struct terminal *term, void *psteps, struct session *ses);
+void go_backwards(struct terminal *term, void *psteps, void *ses_);
 void reload(struct session *, int);
 void cleanup_session(struct session *);
 void destroy_session(struct session *);
@@ -3622,8 +3628,6 @@ void shutdown_bfu(void);
 #define DIALOG_LB	gf_val(DIALOG_LEFT_BORDER + DIALOG_LEFT_INNER_BORDER + 1, G_DIALOG_LEFT_BORDER + G_DIALOG_VLINE_SPACE + 1 + G_DIALOG_LEFT_INNER_BORDER)
 #define DIALOG_TB	gf_val(DIALOG_TOP_BORDER + DIALOG_TOP_INNER_BORDER + 1, G_DIALOG_TOP_BORDER + G_DIALOG_HLINE_SPACE + 1 + G_DIALOG_TOP_INNER_BORDER)
 
-#define MENU_FUNC (void (*)(struct terminal *, void *, void *))
-
 extern unsigned char m_bar;
 
 #define M_BAR	(&m_bar)
@@ -3699,6 +3703,9 @@ struct history {
 
 struct dialog_item_data;
 
+typedef void (*msg_button_fn)(void *);
+typedef void (*input_field_button_fn)(void *, unsigned char *);
+
 struct dialog_item {
 	int type;
 	int gid, gnum; /* for buttons: gid - flags B_XXX */	/* for fields: min/max */ /* for box: gid is box height */
@@ -3707,6 +3714,10 @@ struct dialog_item {
 	int dlen;
 	unsigned char *data;
 	void *udata; /* for box: holds list */
+	union {
+		msg_button_fn msg_fn;
+		input_field_button_fn input_fn;
+	} u;
 	unsigned char *text;
 };
 
@@ -3789,21 +3800,25 @@ int check_dialog(struct dialog_data *);
 void get_dialog_data(struct dialog_data *);
 int ok_dialog(struct dialog_data *, struct dialog_item_data *);
 int cancel_dialog(struct dialog_data *, struct dialog_item_data *);
+
 void msg_box_fn(struct dialog_data *dlg);
+void msg_box_null(void *);
+#define MSG_BOX_END	((unsigned char *)NULL)
 void msg_box(struct terminal *, struct memory_list *, unsigned char *, int, /*unsigned char *, void *, int,*/ ...);
 /* msg_box arguments:
  *		terminal,
  *		blocks to free,
  *		title,
- *		alignment (and/or optional AL_EXTD_TEXT),
- *		string (or optional several strings followed with NULL),
+ *		alignment,
+ *		strings (followed by MSG_BOX_END),
  *		data for function,
  *		number of buttons,
  *		button title, function, hotkey,
  *		... other buttons
  */
-void input_field_fn(struct dialog_data *);
-void input_field(struct terminal *, struct memory_list *, unsigned char *, unsigned char *, void *, struct history *, int, unsigned char *, int, int, int (*)(struct dialog_data *, struct dialog_item_data *), ...);
+
+void input_field_null(void *d_, unsigned char *s_);
+void input_field(struct terminal *, struct memory_list *, unsigned char *, unsigned char *, void *, struct history *, int, unsigned char *, int, int, int (*)(struct dialog_data *, struct dialog_item_data *), int n, ...);
 /* input_field arguments:
  *		terminal,
  *		blocks to free,
@@ -3816,11 +3831,11 @@ void input_field(struct terminal *, struct memory_list *, unsigned char *, unsig
  *		minimal value,
  *		maximal value,
  *		check_function,
+ *		the number of buttons,
  *		OK button text,
  *		ok function,
  *		CANCEL button text,
  *		cancel function,
- *		NULL
  *
  *	field can have multiple buttons and functions, and finally NULL
  *	(warning: if there's no cancel function, there will be two NULLs in
@@ -3850,7 +3865,7 @@ void query_file(struct session *, unsigned char *, unsigned char *, void (*)(str
 #define DOWNLOAD_CONTINUE	2
 void search_dlg(struct session *, struct f_data_c *, int);
 void search_back_dlg(struct session *, struct f_data_c *, int);
-void exit_prog(struct terminal *, void *, struct session *);
+void exit_prog(struct terminal *, void *, void *);
 void really_exit_prog(void *ses_);
 void query_exit(struct session *ses);
 
@@ -3970,8 +3985,8 @@ int field_op(struct session *ses, struct f_data_c *f, struct link *l, struct lin
 int area_cursor(struct f_data_c *f, struct form_control *form, struct form_state *fs);
 
 int can_open_in_new(struct terminal *);
-void open_in_new_window(struct terminal *, void (*)(struct terminal *, int (*)(struct terminal *, unsigned char *, unsigned char *), struct session *ses), struct session *);
-void send_open_new_xterm(struct terminal *, int (*)(struct terminal *, unsigned char *, unsigned char *), struct session *);
+void open_in_new_window(struct terminal *, void *fn_, void *ses_);
+extern void (* const send_open_new_xterm_ptr)(struct terminal *, void *fn_, void *ses_);
 void destroy_fc(struct form_control *);
 void sort_links(struct f_data *);
 struct view_state *create_vs(void);
@@ -3983,12 +3998,12 @@ void draw_formatted(struct session *);
 void draw_fd(struct f_data_c *);
 void next_frame(struct session *, int);
 void send_event(struct session *, struct links_event *);
-void link_menu(struct terminal *, void *, struct session *);
-void save_as(struct terminal *, void *, struct session *);
+void link_menu(struct terminal *, void *, void *);
+void save_as(struct terminal *, void *, void *);
 void save_url(void *, unsigned char *);
-void menu_save_formatted(struct terminal *, void *, struct session *);
-void copy_url_location(struct terminal *, void *, struct session *);
-void selected_item(struct terminal *, void *, struct session *);
+void menu_save_formatted(struct terminal *, void *, void *);
+void copy_url_location(struct terminal *, void *, void *);
+void selected_item(struct terminal *, void *, void *);
 void toggle(struct session *, struct f_data_c *, int);
 void do_for_frame(struct session *, void (*)(struct session *, struct f_data_c *, int), int);
 int get_current_state(struct session *);
@@ -4104,17 +4119,6 @@ struct image_description {
 					      (maximum allowed rectangle), 0,0
 					      means turned off. 0,something or
 					      something,0 not allowed. */
-};
-
-struct gif_table_entry
-{
- unsigned char end_char;
- unsigned char garbage; /* This has nothing common to do with code table:
-			   this is temporarily used for reverting strings :-) */
- short pointer; /* points onto another entry in table, number 0...4095.
-		   number -1 means it end there, the end_char is the last
-		   number -2 means that this entry is no filled in yet.
-		*/
 };
 
 extern int end_callback_hit;
@@ -4268,8 +4272,6 @@ void init_grview(void);
 
 #define AL_NOBRLEXP	0x20
 #define AL_MONO		0x40
-#define AL_EXTD_TEXT	0x80
-	/* DIRTY! for backward compatibility with old menu code */
 
 struct text_attrib_beginning {
 	int attr;
@@ -4445,7 +4447,7 @@ struct hr_param {
 };
 
 void free_menu(struct menu_item *);
-void do_select_submenu(struct terminal *, struct menu_item *, struct session *);
+void do_select_submenu(struct terminal *, void *, void *);
 
 void clr_white(unsigned char *name);
 void clr_spaces(unsigned char *name, int firstlast);
@@ -4834,7 +4836,7 @@ struct list_description {
 };
 
 int test_list_window_in_use(struct list_description *ld, struct terminal *term);
-int create_list_window(struct list_description *,struct list *,struct terminal *,struct session *);
+int create_list_window(struct list_description *, struct list *, struct terminal *, struct session *);
 void reinit_list_window(struct list_description *ld);	/* reinitializes list window */
 
 
@@ -4890,9 +4892,9 @@ int is_html_type(unsigned char *ct);
 unsigned char *get_filename_from_header(unsigned char *head);
 unsigned char *get_filename_from_url(unsigned char *, unsigned char *, int);
 
-void menu_assoc_manager(struct terminal *,void *,struct session *);
+void menu_assoc_manager(struct terminal *, void *, void *);
 void update_assoc(struct assoc *);
-void menu_ext_manager(struct terminal *,void *,struct session *);
+void menu_ext_manager(struct terminal *, void *, void *);
 void update_ext(struct extension *);
 void update_prog(struct list_head *, unsigned char *, int);
 unsigned char *get_prog(struct list_head *);
@@ -4913,7 +4915,7 @@ extern struct list blocks;
 int is_url_blocked(unsigned char* url);
 void block_url_query(struct session *ses, unsigned char *u);
 void* block_url_add(void *ses_, unsigned char *url);
-void block_manager(struct terminal *term, void *fcp, struct session *ses);
+void block_manager(struct terminal *term, void *fcp, void *ses_);
 void init_blocks(void);
 void free_blocks(void);
 
@@ -4927,6 +4929,6 @@ void init_bookmarks(void);   /* called at start */
 void reinit_bookmarks(struct session *ses, unsigned char *new_bookmarks_file, int new_bookmarks_codepage);
 
 /* Launches bookmark manager */
-void menu_bookmark_manager(struct terminal *, void *, struct session *);
+void menu_bookmark_manager(struct terminal *, void *, void *);
 
 #endif /* #ifndef LINKS_H */

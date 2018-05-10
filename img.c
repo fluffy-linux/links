@@ -8,8 +8,6 @@
        protoze pozadi obrazku musi byt stejne jako pozadi stranky, a to se nikdy
        neditheruje, protoze je to vzdy jednolita barva. Kdyz uz to nepujde
        odstranit tak tam aspon dat fixne zaokrouhlovani.
- TODO: pouzit get_filled_bitmap az bude napsany k optimalizaci zadavani
-       grafickych dat do X serveru z hlediska zaalokovane pameti.
  TODO: dodelat stripy do jpegu a png a tiff.
  */
 
@@ -356,8 +354,7 @@ int header_dimensions_known(struct cached_image *cimg)
 		cimg->bmp_used=0;
 		if (cimg->width && (unsigned)cimg->width * (unsigned)cimg->height / (unsigned)cimg->width != (unsigned)cimg->height) overalloc();
 		if ((unsigned)cimg->width * (unsigned)cimg->height > (unsigned)MAXINT / cimg->buffer_bytes_per_pixel) overalloc();
-		cimg->buffer=mem_alloc_mayfail(cimg->width*cimg->height
-			*cimg->buffer_bytes_per_pixel);
+		cimg->buffer=mem_alloc_mayfail((size_t)cimg->width * (size_t)cimg->height * (size_t)cimg->buffer_bytes_per_pixel);
 		if (!cimg->buffer)
 			return 1;
 		if (cimg->buffer_bytes_per_pixel==4
@@ -365,8 +362,7 @@ int header_dimensions_known(struct cached_image *cimg)
 				*sizeof(unsigned short))
 			{
 			/* Make the buffer contain full transparency */
-			memset(cimg->buffer,0,cimg->width*cimg->height
-				*cimg->buffer_bytes_per_pixel);
+			memset(cimg->buffer, 0, (size_t)cimg->width * (size_t)cimg->height * (size_t)cimg->buffer_bytes_per_pixel);
 		}else{
 			/* Fill the buffer with background color */
 			if (cimg->buffer_bytes_per_pixel>4){

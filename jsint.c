@@ -96,7 +96,6 @@ static struct f_data_c *jsint_find_recursive(struct f_data_c *, long);  /* line 
 static void *jsint_find_object(struct f_data_c *, long);
 static long *add_id(long *, int *, long );
 static long *add_fd_id(long *, int *, long, long, unsigned char *);
-static void send_vodevri_v_novym_vokne(struct terminal *, int (*)(struct terminal *, unsigned char *, unsigned char *), struct session *);
 static void add_all_recursive_in_fd(long **, int *, struct f_data_c *, struct f_data_c *);
 
 
@@ -1231,8 +1230,8 @@ void js_upcall_confirm(void *data)
 		getml(txt,jsid,NULL),   /* memory blocks to free */
 		TEXT_(T_QUESTION),   /* title */
 		AL_CENTER,   /* alignment */
-		txt,   /* message */
-		jsid,   /* data for button functions */
+		txt,MSG_BOX_END,   /* message */
+		(void *)jsid,   /* data for button functions */
 		3,   /* # of buttons */
 		TEXT_(T_OK),js_upcall_confirm_ok_pressed,B_ENTER,  /* first button */
 		TEXT_(T_CANCEL),js_upcall_confirm_cancel_pressed,B_ESC,  /* second button */
@@ -1298,8 +1297,8 @@ void js_upcall_alert(void * data)
 		getml(txt,jsid,NULL),   /* memory blocks to free */
 		TEXT_(T_ALERT),   /* title */
 		AL_CENTER,   /* alignment */
-		txt,   /* message */
-		jsid,   /* data for button functions */
+		txt,MSG_BOX_END,   /* message */
+		(void *)jsid,   /* data for button functions */
 		2,   /* # of buttons */
 		TEXT_(T_OK),js_upcall_alert_ok_pressed,B_ENTER|B_ESC,
 		TEXT_(T_KILL_SCRIPT), js_kill_script_pressed,NULL
@@ -1359,8 +1358,8 @@ void js_upcall_close_window(void *data)
 			getml(jsid,NULL),   /* memory blocks to free */
 			TEXT_(T_EXIT_LINKS),   /* title */
 			AL_CENTER,   /* alignment */
-			TEXT_(T_SCRIPT_TRYING_TO_CLOSE_WINDOW),   /* message */
-			jsid,   /* data for button functions */
+			TEXT_(T_SCRIPT_TRYING_TO_CLOSE_WINDOW),MSG_BOX_END,   /* message */
+			(void *)jsid,   /* data for button functions */
 			2,   /* # of buttons */
 			TEXT_(T_YES),js_upcall_close_window_yes_pressed,NULL,
 			TEXT_(T_KILL_SCRIPT), js_kill_script_pressed,NULL
@@ -1458,11 +1457,11 @@ void js_upcall_get_string(void *data)
 		0,  /* min value */
 		0,  /* max value */
 		NULL,  /* check fn */
+		2,  /* the number of buttons */
 		TEXT_(T_OK),   /* ok button */
 		js_upcall_get_string_ok_pressed,
 		TEXT_(T_KILL_SCRIPT),  /* cancel button */
-		js_upcall_get_string_kill_script_pressed,
-		NULL
+		js_upcall_get_string_kill_script_pressed
 	);
 	js_mem_free(s);
 }
@@ -2774,14 +2773,18 @@ struct gimme_js_id_string
 };
 
 /* open a link in a new xterm */
-static void send_vodevri_v_novym_vokne(struct terminal *term, int (*open_window)(struct terminal *term, unsigned char *, unsigned char *), struct session *ses)
+static void send_vodevri_v_novym_vokne(struct terminal *term, void *open_window_, void *ses_)
 {
+	int (*open_window)(struct terminal *, unsigned char *, unsigned char *) = *(int (* const *)(struct terminal *, unsigned char *, unsigned char *))open_window_;
+	struct session *ses = (struct session *)ses_;
 	if (ses->dn_url) {
 		unsigned char *enc_url = encode_url(ses->dn_url);
 		open_window(term, path_to_exe, enc_url);
 		mem_free(enc_url);
 	}
 }
+
+static void (* const send_vodevri_v_novym_vokne_ptr)(struct terminal *term, void *open_window_, void *ses_) = send_vodevri_v_novym_vokne;
 
 /* aux function for js_upcall_goto_url */
 static void js_upcall_goto_url_ok_pressed(void *data)
@@ -2797,7 +2800,7 @@ static void js_upcall_goto_url_ok_pressed(void *data)
 	{
 		if (fd->ses->dn_url) mem_free(fd->ses->dn_url);
 		fd->ses->dn_url=stracpy(jsid->string);
-		open_in_new_window(fd->ses->term, send_vodevri_v_novym_vokne, fd->ses);
+		open_in_new_window(fd->ses->term, (void *)&send_vodevri_v_novym_vokne_ptr, fd->ses);
 	}
 	else
 		goto_url(fd->ses,jsid->string);
@@ -2882,9 +2885,9 @@ void js_upcall_goto_url(void * data)
 			term,   /* terminal */
 			getml(jsid->string,jsid,NULL),   /* memory blocks to free */
 			TEXT_(T_GOTO_URL),   /* title */
-			AL_CENTER|AL_EXTD_TEXT,   /* alignment */
-			jsid->n?TEXT_(T_JS_IS_ATTEMPTING_TO_OPEN_NEW_WINDOW_WITH_URL):TEXT_(T_JS_IS_ATTEMPTING_TO_GO_TO_URL), " \"",jsid->string,"\".",NULL,   /* message */
-			jsid,   /* data for button functions */
+			AL_CENTER,   /* alignment */
+			jsid->n?TEXT_(T_JS_IS_ATTEMPTING_TO_OPEN_NEW_WINDOW_WITH_URL):TEXT_(T_JS_IS_ATTEMPTING_TO_GO_TO_URL), " \"",jsid->string,"\".",MSG_BOX_END,   /* message */
+			(void *)jsid,   /* data for button functions */
 			3,   /* # of buttons */
 			TEXT_(T_ALLOW),js_upcall_goto_url_ok_pressed,B_ENTER,
 			TEXT_(T_REJECT),js_upcall_goto_url_cancel_pressed,B_ESC,
@@ -2899,7 +2902,7 @@ void js_upcall_goto_url(void * data)
 		{
 			if (fd->ses->dn_url) mem_free(fd->ses->dn_url);
 			fd->ses->dn_url=stracpy(dest_url);
-			open_in_new_window(fd->ses->term, send_vodevri_v_novym_vokne, fd->ses);
+			open_in_new_window(fd->ses->term, (void *)&send_vodevri_v_novym_vokne_ptr, fd->ses);
 		}
 		else
 			goto_url(fd->ses,dest_url);
@@ -3032,9 +3035,9 @@ void js_upcall_goto_history(void * data)
 			term,   /* terminal */
 			getml(url,jsid,NULL),   /* memory blocks to free */
 			TEXT_(T_GOTO_HISTORY),   /* title */
-			AL_CENTER|AL_EXTD_TEXT,   /* alignment */
-			TEXT_(T_JS_IS_ATTEMPTING_TO_GO_INTO_HISTORY), txt, TEXT_(T_TO_URL), " \"",url,"\".",NULL,   /* message */
-			jsid,   /* data for button functions */
+			AL_CENTER,   /* alignment */
+			TEXT_(T_JS_IS_ATTEMPTING_TO_GO_INTO_HISTORY), txt, TEXT_(T_TO_URL), " \"",url,"\".",MSG_BOX_END,   /* message */
+			(void *)jsid,   /* data for button functions */
 			3,   /* # of buttons */
 			TEXT_(T_ALLOW),js_upcall_goto_history_ok_pressed,B_ENTER,
 			TEXT_(T_REJECT),js_upcall_goto_url_cancel_pressed,B_ESC,

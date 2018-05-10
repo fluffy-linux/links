@@ -50,6 +50,9 @@
 #undef HAVE_STRCPY
 
 /* */
+#undef HAVE_STRNCPY
+
+/* */
 #undef HAVE_STRCHR
 
 /* */

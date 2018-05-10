@@ -680,4 +680,7 @@
 #define T_HK_WINDOW    676
 #define T_HK_FULL_SCREEN    677
 #define T_HK_BEOS_TERMINAL    678
-#define T__N_TEXTS    679
+#define T_URL_MANUAL    679
+#define T_URL_HOMEPAGE    680
+#define T_URL_CALIBRATION    681
+#define T__N_TEXTS    682

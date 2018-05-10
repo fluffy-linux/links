@@ -131,8 +131,6 @@ static int auth_window(struct object_request *rq, unsigned char *realm)
 		unsigned char *h = get_proxy_string(rq->url);
 		if (!h) h = cast_uchar "";
 		host = display_host(term, h);
-		mem_free(h);
-		host = stracpy(host);
 	} else {
 		unsigned char *h = get_host_name(rq->url);
 		if (!h) return -1;
@@ -272,9 +270,8 @@ static int cert_window(struct object_request *rq)
 	}
 	msg_box(term, ml,
 		title,
-		AL_CENTER | AL_EXTD_TEXT, TEXT_(T_THE_SERVER_), host,
-		text,
-		NULL, cs, 2, TEXT_(T_NO), cert_no, B_ESC, TEXT_(T_YES), cert_yes, B_ENTER);
+		AL_CENTER, TEXT_(T_THE_SERVER_), host, text, MSG_BOX_END,
+		(void *)cs, 2, TEXT_(T_NO), cert_no, B_ESC, TEXT_(T_YES), cert_yes, B_ENTER);
 	return 0;
 }
 

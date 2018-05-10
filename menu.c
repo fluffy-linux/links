@@ -24,6 +24,9 @@ static unsigned char * const version_texts[] = {
 #ifdef OS2
 	TEXT_(T_XTERM_FOR_OS2),
 #endif
+#ifdef JS
+	TEXT_(T_JAVASCRIPT),
+#endif
 	TEXT_(T_GRAPHICS_MODE),
 #ifdef G
 	TEXT_(T_IMAGE_LIBRARIES),
@@ -159,6 +162,12 @@ static void menu_version(void *term_)
 	add_to_str(&s, &l, cast_uchar "\n");
 #endif
 
+#ifdef JS
+	add_and_pad(&s, &l, term, *text_ptr++, maxlen);
+	add_to_str(&s, &l, get_text_translation(TEXT_(T_YES), term));
+	add_to_str(&s, &l, cast_uchar "\n");
+#endif
+
 	add_and_pad(&s, &l, term, *text_ptr++, maxlen);
 #ifdef G
 	i = l;
@@ -223,20 +232,20 @@ static void menu_version(void *term_)
 	if (*text_ptr)
 		internal("menu_version: text mismatched");
 
-	msg_box(term, getml(s, NULL), TEXT_(T_VERSION_INFORMATION), AL_LEFT | AL_MONO, s, NULL, 1, TEXT_(T_OK), NULL, B_ENTER | B_ESC);
+	msg_box(term, getml(s, NULL), TEXT_(T_VERSION_INFORMATION), AL_LEFT | AL_MONO, s, MSG_BOX_END, NULL, 1, TEXT_(T_OK), msg_box_null, B_ENTER | B_ESC);
 }
 
-static void menu_about(struct terminal *term, void *d, struct session *ses)
+static void menu_about(struct terminal *term, void *d, void *ses_)
 {
-	msg_box(term, NULL, TEXT_(T_ABOUT), AL_CENTER, TEXT_(T_LINKS__LYNX_LIKE), term, 2, TEXT_(T_OK), NULL, B_ENTER | B_ESC, TEXT_(T_VERSION), menu_version, 0);
+	msg_box(term, NULL, TEXT_(T_ABOUT), AL_CENTER, TEXT_(T_LINKS__LYNX_LIKE), MSG_BOX_END, (void *)term, 2, TEXT_(T_OK), msg_box_null, B_ENTER | B_ESC, TEXT_(T_VERSION), menu_version, 0);
 }
 
-static void menu_keys(struct terminal *term, void *d, struct session *ses)
+static void menu_keys(struct terminal *term, void *d, void *ses_)
 {
 	if (!term->spec->braille)
-		msg_box(term, NULL, TEXT_(T_KEYS), AL_LEFT | AL_MONO, TEXT_(T_KEYS_DESC), NULL, 1, TEXT_(T_OK), NULL, B_ENTER | B_ESC);
+		msg_box(term, NULL, TEXT_(T_KEYS), AL_LEFT | AL_MONO, TEXT_(T_KEYS_DESC), MSG_BOX_END, NULL, 1, TEXT_(T_OK), msg_box_null, B_ENTER | B_ESC);
 	else
-		msg_box(term, NULL, TEXT_(T_KEYS), AL_LEFT | AL_MONO | AL_EXTD_TEXT, TEXT_(T_KEYS_DESC), cast_uchar "\n", TEXT_(T_KEYS_BRAILLE_DESC), NULL, NULL, 1, TEXT_(T_OK), NULL, B_ENTER | B_ESC);
+		msg_box(term, NULL, TEXT_(T_KEYS), AL_LEFT | AL_MONO, TEXT_(T_KEYS_DESC), cast_uchar "\n", TEXT_(T_KEYS_BRAILLE_DESC), MSG_BOX_END, NULL, 1, TEXT_(T_OK), msg_box_null, B_ENTER | B_ESC);
 }
 
 void activate_keys(struct session *ses)
@@ -244,55 +253,52 @@ void activate_keys(struct session *ses)
 	menu_keys(ses->term, NULL, ses);
 }
 
-static void menu_copying(struct terminal *term, void *d, struct session *ses)
+static void menu_copying(struct terminal *term, void *d, void *ses_)
 {
-	msg_box(term, NULL, TEXT_(T_COPYING), AL_CENTER, TEXT_(T_COPYING_DESC), NULL, 1, TEXT_(T_OK), NULL, B_ENTER | B_ESC);
+	msg_box(term, NULL, TEXT_(T_COPYING), AL_CENTER, TEXT_(T_COPYING_DESC), MSG_BOX_END, NULL, 1, TEXT_(T_OK), msg_box_null, B_ENTER | B_ESC);
 }
 
-static void menu_manual(struct terminal *term, void *d, struct session *ses)
+static void menu_url(struct terminal *term, void *url_, void *ses_)
 {
-	goto_url_utf8(ses, cast_uchar LINKS_MANUAL_URL);
+	struct session *ses = (struct session *)ses_;
+	unsigned char *url = get_text_translation((unsigned char *)url_, term);
+	goto_url_utf8(ses, url);
 }
 
-static void menu_homepage(struct terminal *term, void *d, struct session *ses)
+static void menu_for_frame(struct terminal *term, void *f_, void *ses_)
 {
-	goto_url_utf8(ses, cast_uchar LINKS_HOMEPAGE_URL);
-}
-
-#ifdef G
-static void menu_calibration(struct terminal *term, void *d, struct session *ses)
-{
-	goto_url_utf8(ses, cast_uchar LINKS_CALIBRATION_URL);
-}
-#endif
-
-static void menu_for_frame(struct terminal *term, void (*f)(struct session *, struct f_data_c *, int), struct session *ses)
-{
+	struct session *ses = (struct session *)ses_;
+	void (*f)(struct session *, struct f_data_c *, int) = *(void (* const *)(struct session *, struct f_data_c *, int))f_;
 	do_for_frame(ses, f, 0);
 }
 
-static void menu_goto_url(struct terminal *term, void *d, struct session *ses)
+static void menu_goto_url(struct terminal *term, void *d, void *ses_)
 {
+	struct session *ses = (struct session *)ses_;
 	dialog_goto_url(ses, cast_uchar "");
 }
 
-static void menu_save_url_as(struct terminal *term, void *d, struct session *ses)
+static void menu_save_url_as(struct terminal *term, void *d, void *ses_)
 {
+	struct session *ses = (struct session *)ses_;
 	dialog_save_url(ses);
 }
 
-static void menu_go_back(struct terminal *term, void *d, struct session *ses)
+static void menu_go_back(struct terminal *term, void *d, void *ses_)
 {
+	struct session *ses = (struct session *)ses_;
 	go_back(ses, 1);
 }
 
-static void menu_go_forward(struct terminal *term, void *d, struct session *ses)
+static void menu_go_forward(struct terminal *term, void *d, void *ses_)
 {
+	struct session *ses = (struct session *)ses_;
 	go_back(ses, -1);
 }
 
-static void menu_reload(struct terminal *term, void *d, struct session *ses)
+static void menu_reload(struct terminal *term, void *d, void *ses_)
 {
+	struct session *ses = (struct session *)ses_;
 	reload(ses, -1);
 }
 
@@ -316,11 +322,13 @@ void query_exit(struct session *ses)
 		only_one_term && are_there_downloads() ? TEXT_(T_DO_YOU_REALLY_WANT_TO_EXIT_LINKS_AND_TERMINATE_ALL_DOWNLOADS) :
 		!F || only_one_term ? TEXT_(T_DO_YOU_REALLY_WANT_TO_EXIT_LINKS) :
 		TEXT_(T_DO_YOU_REALLY_WANT_TO_CLOSE_WINDOW),
-		ses, 2, TEXT_(T_YES), really_exit_prog, B_ENTER, TEXT_(T_NO), dont_exit_prog, B_ESC);
+		MSG_BOX_END,
+		(void *)ses, 2, TEXT_(T_YES), really_exit_prog, B_ENTER, TEXT_(T_NO), dont_exit_prog, B_ESC);
 }
 
-void exit_prog(struct terminal *term, void *d, struct session *ses)
+void exit_prog(struct terminal *term, void *d, void *ses_)
 {
+	struct session *ses = (struct session *)ses_;
 	int only_one_term;
 	if (!ses) {
 		register_bottom_half(destroy_terminal, term);
@@ -506,14 +514,14 @@ static int resource_info(struct terminal *term, struct refresh *r2)
 		return 1;
 	}
 
-	msg_box(term, getml(a, NULL), TEXT_(T_RESOURCES), AL_LEFT, a, r, 1, TEXT_(T_OK), NULL, B_ENTER | B_ESC);
+	msg_box(term, getml(a, NULL), TEXT_(T_RESOURCES), AL_LEFT, a, MSG_BOX_END, (void *)r, 1, TEXT_(T_OK), msg_box_null, B_ENTER | B_ESC);
 	r->win = list_struct(term->windows.next, struct window);
 	((struct dialog_data *)r->win->data)->dlg->abort = refresh_abort;
 	r->timer = install_timer(RESOURCE_INFO_REFRESH, refresh, r);
 	return 0;
 }
 
-static void resource_info_menu(struct terminal *term, void *d, struct session *ses)
+static void resource_info_menu(struct terminal *term, void *d, void *ses_)
 {
 	resource_info(term, NULL);
 }
@@ -571,14 +579,14 @@ static int memory_info(struct terminal *term, struct refresh *r2)
 		return 1;
 	}
 
-	msg_box(term, getml(a, NULL), TEXT_(T_MEMORY_INFO), AL_CENTER, a, r, 1, TEXT_(T_OK), NULL, B_ENTER | B_ESC);
+	msg_box(term, getml(a, NULL), TEXT_(T_MEMORY_INFO), AL_CENTER, a, MSG_BOX_END, (void *)r, 1, TEXT_(T_OK), msg_box_null, B_ENTER | B_ESC);
 	r->win = list_struct(term->windows.next, struct window);
 	((struct dialog_data *)r->win->data)->dlg->abort = refresh_abort;
 	r->timer = install_timer(RESOURCE_INFO_REFRESH, refresh, r);
 	return 0;
 }
 
-static void memory_info_menu(struct terminal *term, void *d, struct session *ses)
+static void memory_info_menu(struct terminal *term, void *d, void *ses_)
 {
 	memory_info(term, NULL);
 }
@@ -592,8 +600,9 @@ static void flush_caches(struct terminal *term, void *d, void *e)
 }
 
 /* jde v historii na polozku id_ptr */
-void go_backwards(struct terminal *term, void *id_ptr, struct session *ses)
+void go_backwards(struct terminal *term, void *id_ptr, void *ses_)
 {
+	struct session *ses = (struct session *)ses_;
 	unsigned want_id = (unsigned)(my_intptr_t)id_ptr;
 	struct location *l;
 	struct list_head *ll;
@@ -627,13 +636,14 @@ static void add_history_menu_entry(struct terminal *term, struct menu_item **mi,
 	unsigned char *url;
 	if (!*mi) *mi = new_menu(3);
 	url = display_url(term, l->url, 1);
-	add_to_menu(mi, url, cast_uchar "", cast_uchar "", MENU_FUNC go_backwards, (void *)(my_intptr_t)l->location_id, 0, *n);
+	add_to_menu(mi, url, cast_uchar "", cast_uchar "", go_backwards, (void *)(my_intptr_t)l->location_id, 0, *n);
 	(*n)++;
 	if (*n == MAXINT) overalloc();
 }
 
-static void history_menu(struct terminal *term, void *ddd, struct session *ses)
+static void history_menu(struct terminal *term, void *ddd, void *ses_)
 {
+	struct session *ses = (struct session *)ses_;
 	struct location *l;
 	struct list_head *ll;
 	struct menu_item *mi = NULL;
@@ -655,8 +665,9 @@ static_const struct menu_item no_downloads_menu[] = {
 	{ NULL, NULL, 0, NULL, NULL, 0, 0 }
 };
 
-static void downloads_menu(struct terminal *term, void *ddd, struct session *ses)
+static void downloads_menu(struct terminal *term, void *ddd, void *ses_)
 {
+	struct session *ses = (struct session *)ses_;
 	struct download *d;
 	struct list_head *ld;
 	struct menu_item *mi = NULL;
@@ -676,7 +687,7 @@ static void downloads_menu(struct terminal *term, void *ddd, struct session *ses
 			f = stracpy(f);
 		else
 			f = display_url(term, f, 1);
-		add_to_menu(&mi, f, download_percentage(d, 0), cast_uchar "", MENU_FUNC display_download, d, 0, n);
+		add_to_menu(&mi, f, download_percentage(d, 0), cast_uchar "", display_download, d, 0, n);
 		n++;
 	}
 	if (!n) do_menu(term, (struct menu_item *)no_downloads_menu, ses);
@@ -697,8 +708,9 @@ static void window_switch(struct terminal *term, void *nump, void *ses)
 	switch_virtual_device(n);
 }
 
-static void windows_menu(struct terminal *term, void *xxx, struct session *ses)
+static void windows_menu(struct terminal *term, void *xxx, void *ses_)
 {
+	struct session *ses = (struct session *)ses_;
 	struct menu_item *mi = new_menu(15);
 	int i;
 	int selected = 0;
@@ -746,7 +758,7 @@ static void windows_menu(struct terminal *term, void *xxx, struct session *ses)
 	if ((o = can_open_in_new(term)) && have_free_slot) {
 		add_to_menu(&mi, cast_uchar "", cast_uchar "", M_BAR, NULL, NULL, 0, pos++);
 		mi[pos - 1].free_i = 1;
-		add_to_menu(&mi, TEXT_(T_NEW_WINDOW), cast_uchar "", TEXT_(T_HK_NEW_WINDOW), MENU_FUNC open_in_new_window, (void *)send_open_new_xterm, o - 1, pos++);
+		add_to_menu(&mi, TEXT_(T_NEW_WINDOW), cast_uchar "", TEXT_(T_HK_NEW_WINDOW), open_in_new_window, (void *)&send_open_new_xterm_ptr, o - 1, pos++);
 		mi[pos - 1].free_i = 1;
 	}
 	do_menu_selected(term, mi, ses, selected, NULL, NULL);
@@ -754,18 +766,21 @@ static void windows_menu(struct terminal *term, void *xxx, struct session *ses)
 
 #endif
 
-static void menu_doc_info(struct terminal *term, void *ddd, struct session *ses)
+static void menu_doc_info(struct terminal *term, void *ddd, void *ses_)
 {
+	struct session *ses = (struct session *)ses_;
 	state_msg(ses);
 }
 
-static void menu_head_info(struct terminal *term, void *ddd, struct session *ses)
+static void menu_head_info(struct terminal *term, void *ddd, void *ses_)
 {
+	struct session *ses = (struct session *)ses_;
 	head_msg(ses);
 }
 
-static void menu_toggle(struct terminal *term, void *ddd, struct session *ses)
+static void menu_toggle(struct terminal *term, void *ddd, void *ses_)
 {
+	struct session *ses = (struct session *)ses_;
 	toggle(ses, ses->screen, 0);
 }
 
@@ -803,7 +818,7 @@ static void charset_sel_list(struct terminal *term, int ini, void (*set)(struct 
 			n = get_cp_name(i);
 			r = stracpy(cast_uchar "");
 		}
-		add_to_menu(&mi, n, r, cast_uchar "", MENU_FUNC set, (void *)(my_intptr_t)i, 0, i + def);
+		add_to_menu(&mi, n, r, cast_uchar "", set, (void *)(my_intptr_t)i, 0, i + def);
 	}
 	ini += def;
 	if (ini < 0)
@@ -811,7 +826,7 @@ static void charset_sel_list(struct terminal *term, int ini, void (*set)(struct 
 	do_menu_selected(term, mi, ptr, ini, NULL, NULL);
 }
 
-static void charset_list(struct terminal *term, void *xxx, struct session *ses)
+static void charset_list(struct terminal *term, void *xxx, void *ses_)
 {
 	charset_sel_list(term, term->spec->character_set, set_display_codepage, NULL,
 #ifdef ENABLE_UTF8
@@ -829,7 +844,7 @@ static void terminal_options_ok(void *p)
 
 static unsigned char * const td_labels[] = { TEXT_(T_NO_FRAMES), TEXT_(T_VT_100_FRAMES), TEXT_(T_LINUX_OR_OS2_FRAMES), TEXT_(T_KOI8R_FRAMES), TEXT_(T_FREEBSD_FRAMES), TEXT_(T_USE_11M), TEXT_(T_RESTRICT_FRAMES_IN_CP850_852), TEXT_(T_BLOCK_CURSOR), TEXT_(T_COLOR), TEXT_(T_BRAILLE_TERMINAL), NULL };
 
-static void terminal_options(struct terminal *term, void *xxx, struct session *ses)
+static void terminal_options(struct terminal *term, void *xxx, void *ses_)
 {
 	struct dialog *d;
 	struct term_spec *ts = new_term_spec(term->term);
@@ -933,10 +948,10 @@ error:
 		NULL,
 		TEXT_(T_MARGINS_TOO_LARGE),
 		AL_CENTER,
-		TEXT_(T_THE_ENTERED_VALUES_ARE_TOO_LARGE_FOR_THE_CURRENT_SCREEN),
+		TEXT_(T_THE_ENTERED_VALUES_ARE_TOO_LARGE_FOR_THE_CURRENT_SCREEN), MSG_BOX_END,
 		NULL,
 		1,
-		TEXT_(T_CANCEL), NULL, B_ENTER | B_ESC
+		TEXT_(T_CANCEL), msg_box_null, B_ENTER | B_ESC
 	);
 }
 
@@ -947,7 +962,7 @@ static unsigned char * const margins_labels[] = {
 	TEXT_(T_BOTTOM_MARGIN),
 };
 
-static void screen_margins(struct terminal *term, void *xxx, struct session *ses)
+static void screen_margins(struct terminal *term, void *xxx, void *ses_)
 {
 	struct dialog *d;
 	struct term_spec *ts = term->spec;
@@ -1060,8 +1075,9 @@ static void refresh_javascript(void *ses_)
 }
 
 
-static void javascript_options(struct terminal *term, void *xxx, struct session *ses)
+static void javascript_options(struct terminal *term, void *xxx, void *ses_)
 {
+	struct session *ses = (struct session *)ses_;
 	struct dialog *d;
 	kill_script_opt=0;
 	snprintf(cast_char js_fun_depth_str,7,"%d",js_fun_depth);
@@ -1249,7 +1265,7 @@ static void remove_zeroes(unsigned char *string)
 	}
 }
 
-static void video_options(struct terminal *term, void *xxx, struct session *ses)
+static void video_options(struct terminal *term, void *xxx, void *ses_)
 {
 	struct dialog *d;
 	int a;
@@ -1777,7 +1793,7 @@ static int check_proxy_noproxy(struct dialog_data *dlg, struct dialog_item_data 
 	unsigned char *result = mem_alloc(MAX_STR_LEN);
 	if (save(term_charset(dlg->win->term), result, di->cdata)) {
 		mem_free(result);
-		msg_box(dlg->win->term, NULL, TEXT_(T_BAD_STRING), AL_CENTER, TEXT_(T_BAD_PROXY_SYNTAX), NULL, 1, TEXT_(T_CANCEL), NULL, B_ENTER | B_ESC);
+		msg_box(dlg->win->term, NULL, TEXT_(T_BAD_STRING), AL_CENTER, TEXT_(T_BAD_PROXY_SYNTAX), MSG_BOX_END, NULL, 1, TEXT_(T_CANCEL), msg_box_null, B_ENTER | B_ESC);
 		return 1;
 	}
 	mem_free(result);
@@ -1886,7 +1902,7 @@ static int check_file(struct dialog_data *dlg, struct dialog_item_data *di, int 
 	if (!p[0]) return 0;
 	EINTRLOOP(r, stat(cast_const_char p, &st));
 	if (r || !S_ISREG(st.st_mode)) {
-		msg_box(dlg->win->term, NULL, TEXT_(T_BAD_FILE), AL_CENTER, TEXT_(T_THE_FILE_DOES_NOT_EXIST), NULL, 1, TEXT_(T_CANCEL), NULL, B_ENTER | B_ESC);
+		msg_box(dlg->win->term, NULL, TEXT_(T_BAD_FILE), AL_CENTER, TEXT_(T_THE_FILE_DOES_NOT_EXIST), MSG_BOX_END, NULL, 1, TEXT_(T_CANCEL), msg_box_null, B_ENTER | B_ESC);
 		return 1;
 	}
 	ssl = getSSL();
@@ -1906,7 +1922,7 @@ static int check_file(struct dialog_data *dlg, struct dialog_item_data *di, int 
 	r = 0;
 #endif
 	if (r)
-		msg_box(dlg->win->term, NULL, TEXT_(T_BAD_FILE), AL_CENTER, TEXT_(T_THE_FILE_HAS_INVALID_FORMAT), NULL, 1, TEXT_(T_CANCEL), NULL, B_ENTER | B_ESC);
+		msg_box(dlg->win->term, NULL, TEXT_(T_BAD_FILE), AL_CENTER, TEXT_(T_THE_FILE_HAS_INVALID_FORMAT), MSG_BOX_END, NULL, 1, TEXT_(T_CANCEL), msg_box_null, B_ENTER | B_ESC);
 	freeSSL(ssl);
 	return r;
 }
@@ -2631,8 +2647,9 @@ static void menu_kill_all_connections(struct terminal *term, void *xxx, void *yy
 	abort_all_connections();
 }
 
-static void menu_save_html_options(struct terminal *term, void *xxx, struct session *ses)
+static void menu_save_html_options(struct terminal *term, void *xxx, void *ses_)
 {
+	struct session *ses = (struct session *)ses_;
 	memcpy(&dds, &ses->ds, sizeof(struct document_setup));
 	write_html_config(term);
 }
@@ -2716,8 +2733,9 @@ static int dlg_kb_cp(struct dialog_data *dlg, struct dialog_item_data *di)
 }
 #endif
 
-static void menu_html_options(struct terminal *term, void *xxx, struct session *ses)
+static void menu_html_options(struct terminal *term, void *xxx, void *ses_)
 {
+	struct session *ses = (struct session *)ses_;
 	struct dialog *d;
 	int a;
 
@@ -2868,7 +2886,7 @@ static void select_color(struct terminal *term, int n, int *ptr)
 	struct menu_item *mi;
 	mi = new_menu(1);
 	for (i = 0; i < n; i++) {
-		add_to_menu(&mi, TEXT_(T_COLOR_0 + i), cast_uchar "", cast_uchar "", MENU_FUNC set_val, (void *)(unsigned long)i, 0, i);
+		add_to_menu(&mi, TEXT_(T_COLOR_0 + i), cast_uchar "", cast_uchar "", set_val, (void *)(unsigned long)i, 0, i);
 	}
 	do_menu_selected(term, mi, ptr, *ptr, NULL, NULL);
 }
@@ -2885,8 +2903,9 @@ static int select_color_16(struct dialog_data *dlg, struct dialog_item_data *di)
 	return 0;
 }
 
-static void menu_color(struct terminal *term, void *xxx, struct session *ses)
+static void menu_color(struct terminal *term, void *xxx, void *ses_)
 {
+	struct session *ses = (struct session *)ses_;
 	struct dialog *d;
 
 #ifdef G
@@ -3126,8 +3145,9 @@ static void miscopt_fn(struct dialog_data *dlg)
 }
 
 
-static void miscelaneous_options(struct terminal *term, void *xxx, struct session *ses)
+static void miscelaneous_options(struct terminal *term, void *xxx, void *ses_)
 {
+	struct session *ses = (struct session *)ses_;
 	struct dialog *d;
 	int a=0;
 
@@ -3257,7 +3277,7 @@ static void menu_set_language(struct terminal *term, void *pcp, void *ptr)
 	cls_redraw_all_terminals();
 }
 
-static void menu_language_list(struct terminal *term, void *xxx, struct session *ses)
+static void menu_language_list(struct terminal *term, void *xxx, void *ses_)
 {
 #ifdef OS_NO_SYSTEM_LANGUAGE
 	const int def = 0;
@@ -3276,7 +3296,7 @@ static void menu_language_list(struct terminal *term, void *xxx, struct session 
 			n = language_name(i);
 			r = cast_uchar "";
 		}
-		add_to_menu(&mi, n, r, cast_uchar "", MENU_FUNC menu_set_language, (void *)(my_intptr_t)i, 0, i + def);
+		add_to_menu(&mi, n, r, cast_uchar "", menu_set_language, (void *)(my_intptr_t)i, 0, i + def);
 	}
 	sel = current_language + def;
 	if (sel < 0)
@@ -3299,7 +3319,7 @@ static void do_resize_terminal(void *term_)
 	do_terminal_function(term, TERM_FN_RESIZE, str);
 }
 
-static void dlg_resize_terminal(struct terminal *term, void *xxx, struct session *ses)
+static void dlg_resize_terminal(struct terminal *term, void *xxx, void *ses_)
 {
 	struct dialog *d;
 	unsigned x = (unsigned)term->x > 999 ? 999 : term->x;
@@ -3338,71 +3358,72 @@ static void dlg_resize_terminal(struct terminal *term, void *xxx, struct session
 }
 
 static_const struct menu_item file_menu11[] = {
-	{ TEXT_(T_GOTO_URL), cast_uchar "g", TEXT_(T_HK_GOTO_URL), MENU_FUNC menu_goto_url, (void *)0, 0, 1 },
-	{ TEXT_(T_GO_BACK), cast_uchar "z", TEXT_(T_HK_GO_BACK), MENU_FUNC menu_go_back, (void *)0, 0, 1 },
-	{ TEXT_(T_GO_FORWARD), cast_uchar "x", TEXT_(T_HK_GO_FORWARD), MENU_FUNC menu_go_forward, (void *)0, 0, 1 },
-	{ TEXT_(T_HISTORY), cast_uchar ">", TEXT_(T_HK_HISTORY), MENU_FUNC history_menu, (void *)0, 1, 1 },
-	{ TEXT_(T_RELOAD), cast_uchar "Ctrl-R", TEXT_(T_HK_RELOAD), MENU_FUNC menu_reload, (void *)0, 0, 1 },
+	{ TEXT_(T_GOTO_URL), cast_uchar "g", TEXT_(T_HK_GOTO_URL), menu_goto_url, NULL, 0, 1 },
+	{ TEXT_(T_GO_BACK), cast_uchar "z", TEXT_(T_HK_GO_BACK), menu_go_back, NULL, 0, 1 },
+	{ TEXT_(T_GO_FORWARD), cast_uchar "x", TEXT_(T_HK_GO_FORWARD), menu_go_forward, NULL, 0, 1 },
+	{ TEXT_(T_HISTORY), cast_uchar ">", TEXT_(T_HK_HISTORY), history_menu, NULL, 1, 1 },
+	{ TEXT_(T_RELOAD), cast_uchar "Ctrl-R", TEXT_(T_HK_RELOAD), menu_reload, NULL, 0, 1 },
 };
 
 #ifdef G
 static_const struct menu_item file_menu111[] = {
-	{ TEXT_(T_GOTO_URL), cast_uchar "g", TEXT_(T_HK_GOTO_URL), MENU_FUNC menu_goto_url, (void *)0, 0, 1 },
-	{ TEXT_(T_GO_BACK), cast_uchar "z", TEXT_(T_HK_GO_BACK), MENU_FUNC menu_go_back, (void *)0, 0, 1 },
-	{ TEXT_(T_GO_FORWARD), cast_uchar "x", TEXT_(T_HK_GO_FORWARD), MENU_FUNC menu_go_forward, (void *)0, 0, 1 },
-	{ TEXT_(T_HISTORY), cast_uchar ">", TEXT_(T_HK_HISTORY), MENU_FUNC history_menu, (void *)0, 1, 1 },
-	{ TEXT_(T_RELOAD), cast_uchar "Ctrl-R", TEXT_(T_HK_RELOAD), MENU_FUNC menu_reload, (void *)0, 0, 1 },
+	{ TEXT_(T_GOTO_URL), cast_uchar "g", TEXT_(T_HK_GOTO_URL), menu_goto_url, NULL, 0, 1 },
+	{ TEXT_(T_GO_BACK), cast_uchar "z", TEXT_(T_HK_GO_BACK), menu_go_back, NULL, 0, 1 },
+	{ TEXT_(T_GO_FORWARD), cast_uchar "x", TEXT_(T_HK_GO_FORWARD), menu_go_forward, NULL, 0, 1 },
+	{ TEXT_(T_HISTORY), cast_uchar ">", TEXT_(T_HK_HISTORY), history_menu, NULL, 1, 1 },
+	{ TEXT_(T_RELOAD), cast_uchar "Ctrl-R", TEXT_(T_HK_RELOAD), menu_reload, NULL, 0, 1 },
 };
 #endif
 
 static_const struct menu_item file_menu12[] = {
-	{ TEXT_(T_BOOKMARKS), cast_uchar "s", TEXT_(T_HK_BOOKMARKS), MENU_FUNC menu_bookmark_manager, (void *)0, 0, 1 },
+	{ TEXT_(T_BOOKMARKS), cast_uchar "s", TEXT_(T_HK_BOOKMARKS), menu_bookmark_manager, NULL, 0, 1 },
 };
 
 static_const struct menu_item file_menu21[] = {
 	{ cast_uchar "", cast_uchar "", M_BAR, NULL, NULL, 0, 1 },
-	{ TEXT_(T_SAVE_AS), cast_uchar "", TEXT_(T_HK_SAVE_AS), MENU_FUNC save_as, (void *)0, 0, 1 },
-	{ TEXT_(T_SAVE_URL_AS), cast_uchar "", TEXT_(T_HK_SAVE_URL_AS), MENU_FUNC menu_save_url_as, (void *)0, 0, 1 },
-	{ TEXT_(T_SAVE_FORMATTED_DOCUMENT), cast_uchar "", TEXT_(T_HK_SAVE_FORMATTED_DOCUMENT), MENU_FUNC menu_save_formatted, (void *)0, 0, 1 },
+	{ TEXT_(T_SAVE_AS), cast_uchar "", TEXT_(T_HK_SAVE_AS), save_as, NULL, 0, 1 },
+	{ TEXT_(T_SAVE_URL_AS), cast_uchar "", TEXT_(T_HK_SAVE_URL_AS), menu_save_url_as, NULL, 0, 1 },
+	{ TEXT_(T_SAVE_FORMATTED_DOCUMENT), cast_uchar "", TEXT_(T_HK_SAVE_FORMATTED_DOCUMENT), menu_save_formatted, NULL, 0, 1 },
 };
 
 #ifdef G
 static_const struct menu_item file_menu211[] = {
 	{ cast_uchar "", cast_uchar "", M_BAR, NULL, NULL, 0, 1 },
-	{ TEXT_(T_SAVE_AS), cast_uchar "", TEXT_(T_HK_SAVE_AS), MENU_FUNC save_as, (void *)0, 0, 1 },
-	{ TEXT_(T_SAVE_URL_AS), cast_uchar "", TEXT_(T_HK_SAVE_URL_AS), MENU_FUNC menu_save_url_as, (void *)0, 0, 1 },
+	{ TEXT_(T_SAVE_AS), cast_uchar "", TEXT_(T_HK_SAVE_AS), save_as, NULL, 0, 1 },
+	{ TEXT_(T_SAVE_URL_AS), cast_uchar "", TEXT_(T_HK_SAVE_URL_AS), menu_save_url_as, NULL, 0, 1 },
 };
 #endif
 
 #ifdef G
 static_const struct menu_item file_menu211_clipb[] = {
 	{ cast_uchar "", cast_uchar "", M_BAR, NULL, NULL, 0, 1 },
-	{ TEXT_(T_SAVE_AS), cast_uchar "", TEXT_(T_HK_SAVE_AS), MENU_FUNC save_as, (void *)0, 0, 1 },
-	{ TEXT_(T_SAVE_URL_AS), cast_uchar "", TEXT_(T_HK_SAVE_URL_AS), MENU_FUNC menu_save_url_as, (void *)0, 0, 1 },
-	{ TEXT_(T_COPY_URL_LOCATION), cast_uchar "", TEXT_(T_HK_COPY_URL_LOCATION), MENU_FUNC copy_url_location, (void *)0, 0, 1 },
+	{ TEXT_(T_SAVE_AS), cast_uchar "", TEXT_(T_HK_SAVE_AS), save_as, NULL, 0, 1 },
+	{ TEXT_(T_SAVE_URL_AS), cast_uchar "", TEXT_(T_HK_SAVE_URL_AS), menu_save_url_as, NULL, 0, 1 },
+	{ TEXT_(T_COPY_URL_LOCATION), cast_uchar "", TEXT_(T_HK_COPY_URL_LOCATION), copy_url_location, NULL, 0, 1 },
 };
 #endif
 
 static_const struct menu_item file_menu22[] = {
 	{ cast_uchar "", cast_uchar "", M_BAR, NULL, NULL, 0, 1} ,
-	{ TEXT_(T_KILL_BACKGROUND_CONNECTIONS), cast_uchar "", TEXT_(T_HK_KILL_BACKGROUND_CONNECTIONS), MENU_FUNC menu_kill_background_connections, (void *)0, 0, 1 },
-	{ TEXT_(T_KILL_ALL_CONNECTIONS), cast_uchar "", TEXT_(T_HK_KILL_ALL_CONNECTIONS), MENU_FUNC menu_kill_all_connections, (void *)0, 0, 1 },
-	{ TEXT_(T_FLUSH_ALL_CACHES), cast_uchar "", TEXT_(T_HK_FLUSH_ALL_CACHES), MENU_FUNC flush_caches, (void *)0, 0, 1 },
-	{ TEXT_(T_RESOURCE_INFO), cast_uchar "", TEXT_(T_HK_RESOURCE_INFO), MENU_FUNC resource_info_menu, (void *)0, 0, 1 },
+	{ TEXT_(T_KILL_BACKGROUND_CONNECTIONS), cast_uchar "", TEXT_(T_HK_KILL_BACKGROUND_CONNECTIONS), menu_kill_background_connections, NULL, 0, 1 },
+	{ TEXT_(T_KILL_ALL_CONNECTIONS), cast_uchar "", TEXT_(T_HK_KILL_ALL_CONNECTIONS), menu_kill_all_connections, NULL, 0, 1 },
+	{ TEXT_(T_FLUSH_ALL_CACHES), cast_uchar "", TEXT_(T_HK_FLUSH_ALL_CACHES), flush_caches, NULL, 0, 1 },
+	{ TEXT_(T_RESOURCE_INFO), cast_uchar "", TEXT_(T_HK_RESOURCE_INFO), resource_info_menu, NULL, 0, 1 },
 #ifdef LEAK_DEBUG
-	{ TEXT_(T_MEMORY_INFO), cast_uchar "", TEXT_(T_HK_MEMORY_INFO), MENU_FUNC memory_info_menu, (void *)0, 0, 1 },
+	{ TEXT_(T_MEMORY_INFO), cast_uchar "", TEXT_(T_HK_MEMORY_INFO), memory_info_menu, NULL, 0, 1 },
 #endif
 	{ cast_uchar "", cast_uchar "", M_BAR, NULL, NULL, 0, 1 },
 };
 
 static_const struct menu_item file_menu3[] = {
 	{ cast_uchar "", cast_uchar "", M_BAR, NULL, NULL, 0, 1 },
-	{ TEXT_(T_EXIT), cast_uchar "q", TEXT_(T_HK_EXIT), MENU_FUNC exit_prog, (void *)0, 0, 1 },
+	{ TEXT_(T_EXIT), cast_uchar "q", TEXT_(T_HK_EXIT), exit_prog, NULL, 0, 1 },
 	{ NULL, NULL, 0, NULL, NULL, 0, 0 }
 };
 
-static void do_file_menu(struct terminal *term, void *xxx, struct session *ses)
+static void do_file_menu(struct terminal *term, void *xxx, void *ses_)
 {
+	struct session *ses = (struct session *)ses_;
 	int x;
 	int o;
 	struct menu_item *file_menu, *e;
@@ -3425,8 +3446,8 @@ static void do_file_menu(struct terminal *term, void *xxx, struct session *ses)
 		e->text = TEXT_(T_NEW_WINDOW);
 		e->rtext = o - 1 ? cast_uchar ">" : cast_uchar "";
 		e->hotkey = TEXT_(T_HK_NEW_WINDOW);
-		e->func = MENU_FUNC open_in_new_window;
-		e->data = (void *)send_open_new_xterm;
+		e->func = open_in_new_window;
+		e->data = (void *)&send_open_new_xterm_ptr;
 		e->in_m = o - 1;
 		e->free_i = 0;
 		e++;
@@ -3453,13 +3474,13 @@ static void do_file_menu(struct terminal *term, void *xxx, struct session *ses)
 	memcpy(e, file_menu22, sizeof(file_menu22));
 	e += sizeof(file_menu22) / sizeof(struct menu_item);
 	/*cast_uchar "", cast_uchar "", M_BAR, NULL, NULL, 0, 0,
-	TEXT_(T_OS_SHELL), cast_uchar "", TEXT_(T_HK_OS_SHELL), MENU_FUNC menu_shell, NULL, 0, 0,*/
+	TEXT_(T_OS_SHELL), cast_uchar "", TEXT_(T_HK_OS_SHELL), menu_shell, NULL, 0, 0,*/
 	x = 1;
 	if (!anonymous && can_open_os_shell(term->environment)) {
 		e->text = TEXT_(T_OS_SHELL);
 		e->rtext = cast_uchar "";
 		e->hotkey = TEXT_(T_HK_OS_SHELL);
-		e->func = MENU_FUNC menu_shell;
+		e->func = menu_shell;
 		e->data = NULL;
 		e->in_m = 0;
 		e->free_i = 0;
@@ -3470,7 +3491,7 @@ static void do_file_menu(struct terminal *term, void *xxx, struct session *ses)
 		e->text = TEXT_(T_RESIZE_TERMINAL);
 		e->rtext = cast_uchar "";
 		e->hotkey = TEXT_(T_HK_RESIZE_TERMINAL);
-		e->func = MENU_FUNC dlg_resize_terminal;
+		e->func = dlg_resize_terminal;
 		e->data = NULL;
 		e->in_m = 0;
 		e->free_i = 0;
@@ -3482,70 +3503,77 @@ static void do_file_menu(struct terminal *term, void *xxx, struct session *ses)
 	do_menu(term, file_menu, ses);
 }
 
+static void (* const search_dlg_ptr)(struct session *ses, struct f_data_c *f, int a) = search_dlg;
+static void (* const search_back_dlg_ptr)(struct session *ses, struct f_data_c *f, int a) = search_back_dlg;
+static void (* const find_next_ptr)(struct session *ses, struct f_data_c *f, int a) = find_next;
+static void (* const find_next_back_ptr)(struct session *ses, struct f_data_c *f, int a) = find_next_back;
+static void (* const set_frame_ptr)(struct session *ses, struct f_data_c *f, int a) = set_frame;
+
 static_const struct menu_item view_menu[] = {
-	{ TEXT_(T_SEARCH), cast_uchar "/", TEXT_(T_HK_SEARCH), MENU_FUNC menu_for_frame, (void *)search_dlg, 0, 0 },
-	{ TEXT_(T_SEARCH_BACK), cast_uchar "?", TEXT_(T_HK_SEARCH_BACK), MENU_FUNC menu_for_frame, (void *)search_back_dlg, 0, 0 },
-	{ TEXT_(T_FIND_NEXT), cast_uchar "n", TEXT_(T_HK_FIND_NEXT), MENU_FUNC menu_for_frame, (void *)find_next, 0, 0 },
-	{ TEXT_(T_FIND_PREVIOUS), cast_uchar "N", TEXT_(T_HK_FIND_PREVIOUS), MENU_FUNC menu_for_frame, (void *)find_next_back, 0, 0 },
+	{ TEXT_(T_SEARCH), cast_uchar "/", TEXT_(T_HK_SEARCH), menu_for_frame, (void *)&search_dlg_ptr, 0, 0 },
+	{ TEXT_(T_SEARCH_BACK), cast_uchar "?", TEXT_(T_HK_SEARCH_BACK), menu_for_frame, (void *)&search_back_dlg_ptr, 0, 0 },
+	{ TEXT_(T_FIND_NEXT), cast_uchar "n", TEXT_(T_HK_FIND_NEXT), menu_for_frame, (void *)&find_next_ptr, 0, 0 },
+	{ TEXT_(T_FIND_PREVIOUS), cast_uchar "N", TEXT_(T_HK_FIND_PREVIOUS), menu_for_frame, (void *)&find_next_back_ptr, 0, 0 },
 	{ cast_uchar "", cast_uchar "", M_BAR, NULL, NULL, 0, 0 },
-	{ TEXT_(T_TOGGLE_HTML_PLAIN), cast_uchar "\\", TEXT_(T_HK_TOGGLE_HTML_PLAIN), MENU_FUNC menu_toggle, NULL, 0, 0 },
-	{ TEXT_(T_DOCUMENT_INFO), cast_uchar "=", TEXT_(T_HK_DOCUMENT_INFO), MENU_FUNC menu_doc_info, NULL, 0, 0 },
-	{ TEXT_(T_HEADER_INFO), cast_uchar "|", TEXT_(T_HK_HEADER_INFO), MENU_FUNC menu_head_info, NULL, 0, 0 },
-	{ TEXT_(T_FRAME_AT_FULL_SCREEN), cast_uchar "f", TEXT_(T_HK_FRAME_AT_FULL_SCREEN), MENU_FUNC menu_for_frame, (void *)set_frame, 0, 0 },
+	{ TEXT_(T_TOGGLE_HTML_PLAIN), cast_uchar "\\", TEXT_(T_HK_TOGGLE_HTML_PLAIN), menu_toggle, NULL, 0, 0 },
+	{ TEXT_(T_DOCUMENT_INFO), cast_uchar "=", TEXT_(T_HK_DOCUMENT_INFO), menu_doc_info, NULL, 0, 0 },
+	{ TEXT_(T_HEADER_INFO), cast_uchar "|", TEXT_(T_HK_HEADER_INFO), menu_head_info, NULL, 0, 0 },
+	{ TEXT_(T_FRAME_AT_FULL_SCREEN), cast_uchar "f", TEXT_(T_HK_FRAME_AT_FULL_SCREEN), menu_for_frame, (void *)&set_frame_ptr, 0, 0 },
 	{ cast_uchar "", cast_uchar "", M_BAR, NULL, NULL, 0, 0 },
-	{ TEXT_(T_HTML_OPTIONS), cast_uchar "", TEXT_(T_HK_HTML_OPTIONS), MENU_FUNC menu_html_options, (void *)0, 0, 0 },
-	{ TEXT_(T_SAVE_HTML_OPTIONS), cast_uchar "", TEXT_(T_HK_SAVE_HTML_OPTIONS), MENU_FUNC menu_save_html_options, (void *)0, 0, 0 },
+	{ TEXT_(T_HTML_OPTIONS), cast_uchar "", TEXT_(T_HK_HTML_OPTIONS), menu_html_options, NULL, 0, 0 },
+	{ TEXT_(T_SAVE_HTML_OPTIONS), cast_uchar "", TEXT_(T_HK_SAVE_HTML_OPTIONS), menu_save_html_options, NULL, 0, 0 },
 	{ NULL, NULL, 0, NULL, NULL, 0, 0 }
 };
 
 static_const struct menu_item view_menu_anon[] = {
-	{ TEXT_(T_SEARCH), cast_uchar "/", TEXT_(T_HK_SEARCH), MENU_FUNC menu_for_frame, (void *)search_dlg, 0, 0 },
-	{ TEXT_(T_SEARCH_BACK), cast_uchar "?", TEXT_(T_HK_SEARCH_BACK), MENU_FUNC menu_for_frame, (void *)search_back_dlg, 0, 0 },
-	{ TEXT_(T_FIND_NEXT), cast_uchar "n", TEXT_(T_HK_FIND_NEXT), MENU_FUNC menu_for_frame, (void *)find_next, 0, 0 },
-	{ TEXT_(T_FIND_PREVIOUS), cast_uchar "N", TEXT_(T_HK_FIND_PREVIOUS), MENU_FUNC menu_for_frame, (void *)find_next_back, 0, 0 },
+	{ TEXT_(T_SEARCH), cast_uchar "/", TEXT_(T_HK_SEARCH), menu_for_frame, (void *)&search_dlg_ptr, 0, 0 },
+	{ TEXT_(T_SEARCH_BACK), cast_uchar "?", TEXT_(T_HK_SEARCH_BACK), menu_for_frame, (void *)&search_back_dlg_ptr, 0, 0 },
+	{ TEXT_(T_FIND_NEXT), cast_uchar "n", TEXT_(T_HK_FIND_NEXT), menu_for_frame, (void *)&find_next_ptr, 0, 0 },
+	{ TEXT_(T_FIND_PREVIOUS), cast_uchar "N", TEXT_(T_HK_FIND_PREVIOUS), menu_for_frame, (void *)&find_next_back_ptr, 0, 0 },
 	{ cast_uchar "", cast_uchar "", M_BAR, NULL, NULL, 0, 0 },
-	{ TEXT_(T_TOGGLE_HTML_PLAIN), cast_uchar "\\", TEXT_(T_HK_TOGGLE_HTML_PLAIN), MENU_FUNC menu_toggle, NULL, 0, 0 },
-	{ TEXT_(T_DOCUMENT_INFO), cast_uchar "=", TEXT_(T_HK_DOCUMENT_INFO), MENU_FUNC menu_doc_info, NULL, 0, 0 },
-	{ TEXT_(T_FRAME_AT_FULL_SCREEN), cast_uchar "f", TEXT_(T_HK_FRAME_AT_FULL_SCREEN), MENU_FUNC menu_for_frame, (void *)set_frame, 0, 0 },
+	{ TEXT_(T_TOGGLE_HTML_PLAIN), cast_uchar "\\", TEXT_(T_HK_TOGGLE_HTML_PLAIN), menu_toggle, NULL, 0, 0 },
+	{ TEXT_(T_DOCUMENT_INFO), cast_uchar "=", TEXT_(T_HK_DOCUMENT_INFO), menu_doc_info, NULL, 0, 0 },
+	{ TEXT_(T_FRAME_AT_FULL_SCREEN), cast_uchar "f", TEXT_(T_HK_FRAME_AT_FULL_SCREEN), menu_for_frame, (void *)&set_frame_ptr, 0, 0 },
 	{ cast_uchar "", cast_uchar "", M_BAR, NULL, NULL, 0, 0 },
-	{ TEXT_(T_HTML_OPTIONS), cast_uchar "", TEXT_(T_HK_HTML_OPTIONS), MENU_FUNC menu_html_options, (void *)0, 0, 0 },
+	{ TEXT_(T_HTML_OPTIONS), cast_uchar "", TEXT_(T_HK_HTML_OPTIONS), menu_html_options, NULL, 0, 0 },
 	{ NULL, NULL, 0, NULL, NULL, 0, 0 }
 };
 
 static_const struct menu_item view_menu_color[] = {
-	{ TEXT_(T_SEARCH), cast_uchar "/", TEXT_(T_HK_SEARCH), MENU_FUNC menu_for_frame, (void *)search_dlg, 0, 0 },
-	{ TEXT_(T_SEARCH_BACK), cast_uchar "?", TEXT_(T_HK_SEARCH_BACK), MENU_FUNC menu_for_frame, (void *)search_back_dlg, 0, 0 },
-	{ TEXT_(T_FIND_NEXT), cast_uchar "n", TEXT_(T_HK_FIND_NEXT), MENU_FUNC menu_for_frame, (void *)find_next, 0, 0 },
-	{ TEXT_(T_FIND_PREVIOUS), cast_uchar "N", TEXT_(T_HK_FIND_PREVIOUS), MENU_FUNC menu_for_frame, (void *)find_next_back, 0, 0 },
+	{ TEXT_(T_SEARCH), cast_uchar "/", TEXT_(T_HK_SEARCH), menu_for_frame, (void *)&search_dlg_ptr, 0, 0 },
+	{ TEXT_(T_SEARCH_BACK), cast_uchar "?", TEXT_(T_HK_SEARCH_BACK), menu_for_frame, (void *)&search_back_dlg_ptr, 0, 0 },
+	{ TEXT_(T_FIND_NEXT), cast_uchar "n", TEXT_(T_HK_FIND_NEXT), menu_for_frame, (void *)&find_next_ptr, 0, 0 },
+	{ TEXT_(T_FIND_PREVIOUS), cast_uchar "N", TEXT_(T_HK_FIND_PREVIOUS), menu_for_frame, (void *)&find_next_back_ptr, 0, 0 },
 	{ cast_uchar "", cast_uchar "", M_BAR, NULL, NULL, 0, 0 },
-	{ TEXT_(T_TOGGLE_HTML_PLAIN), cast_uchar "\\", TEXT_(T_HK_TOGGLE_HTML_PLAIN), MENU_FUNC menu_toggle, NULL, 0, 0 },
-	{ TEXT_(T_DOCUMENT_INFO), cast_uchar "=", TEXT_(T_HK_DOCUMENT_INFO), MENU_FUNC menu_doc_info, NULL, 0, 0 },
-	{ TEXT_(T_HEADER_INFO), cast_uchar "|", TEXT_(T_HK_HEADER_INFO), MENU_FUNC menu_head_info, NULL, 0, 0 },
-	{ TEXT_(T_FRAME_AT_FULL_SCREEN), cast_uchar "f", TEXT_(T_HK_FRAME_AT_FULL_SCREEN), MENU_FUNC menu_for_frame, (void *)set_frame, 0, 0 },
+	{ TEXT_(T_TOGGLE_HTML_PLAIN), cast_uchar "\\", TEXT_(T_HK_TOGGLE_HTML_PLAIN), menu_toggle, NULL, 0, 0 },
+	{ TEXT_(T_DOCUMENT_INFO), cast_uchar "=", TEXT_(T_HK_DOCUMENT_INFO), menu_doc_info, NULL, 0, 0 },
+	{ TEXT_(T_HEADER_INFO), cast_uchar "|", TEXT_(T_HK_HEADER_INFO), menu_head_info, NULL, 0, 0 },
+	{ TEXT_(T_FRAME_AT_FULL_SCREEN), cast_uchar "f", TEXT_(T_HK_FRAME_AT_FULL_SCREEN), menu_for_frame, (void *)&set_frame_ptr, 0, 0 },
 	{ cast_uchar "", cast_uchar "", M_BAR, NULL, NULL, 0, 0 },
-	{ TEXT_(T_HTML_OPTIONS), cast_uchar "", TEXT_(T_HK_HTML_OPTIONS), MENU_FUNC menu_html_options, (void *)0, 0, 0 },
-	{ TEXT_(T_COLOR), cast_uchar "", TEXT_(T_HK_COLOR), MENU_FUNC menu_color, (void *)0, 0, 0 },
-	{ TEXT_(T_SAVE_HTML_OPTIONS), cast_uchar "", TEXT_(T_HK_SAVE_HTML_OPTIONS), MENU_FUNC menu_save_html_options, (void *)0, 0, 0 },
+	{ TEXT_(T_HTML_OPTIONS), cast_uchar "", TEXT_(T_HK_HTML_OPTIONS), menu_html_options, NULL, 0, 0 },
+	{ TEXT_(T_COLOR), cast_uchar "", TEXT_(T_HK_COLOR), menu_color, NULL, 0, 0 },
+	{ TEXT_(T_SAVE_HTML_OPTIONS), cast_uchar "", TEXT_(T_HK_SAVE_HTML_OPTIONS), menu_save_html_options, NULL, 0, 0 },
 	{ NULL, NULL, 0, NULL, NULL, 0, 0 }
 };
 
 static_const struct menu_item view_menu_anon_color[] = {
-	{ TEXT_(T_SEARCH), cast_uchar "/", TEXT_(T_HK_SEARCH), MENU_FUNC menu_for_frame, (void *)search_dlg, 0, 0 },
-	{ TEXT_(T_SEARCH_BACK), cast_uchar "?", TEXT_(T_HK_SEARCH_BACK), MENU_FUNC menu_for_frame, (void *)search_back_dlg, 0, 0 },
-	{ TEXT_(T_FIND_NEXT), cast_uchar "n", TEXT_(T_HK_FIND_NEXT), MENU_FUNC menu_for_frame, (void *)find_next, 0, 0 },
-	{ TEXT_(T_FIND_PREVIOUS), cast_uchar "N", TEXT_(T_HK_FIND_PREVIOUS), MENU_FUNC menu_for_frame, (void *)find_next_back, 0, 0 },
+	{ TEXT_(T_SEARCH), cast_uchar "/", TEXT_(T_HK_SEARCH), menu_for_frame, (void *)&search_dlg_ptr, 0, 0 },
+	{ TEXT_(T_SEARCH_BACK), cast_uchar "?", TEXT_(T_HK_SEARCH_BACK), menu_for_frame, (void *)&search_back_dlg_ptr, 0, 0 },
+	{ TEXT_(T_FIND_NEXT), cast_uchar "n", TEXT_(T_HK_FIND_NEXT), menu_for_frame, (void *)&find_next_ptr, 0, 0 },
+	{ TEXT_(T_FIND_PREVIOUS), cast_uchar "N", TEXT_(T_HK_FIND_PREVIOUS), menu_for_frame, (void *)&find_next_back_ptr, 0, 0 },
 	{ cast_uchar "", cast_uchar "", M_BAR, NULL, NULL, 0, 0 },
-	{ TEXT_(T_TOGGLE_HTML_PLAIN), cast_uchar "\\", TEXT_(T_HK_TOGGLE_HTML_PLAIN), MENU_FUNC menu_toggle, NULL, 0, 0 },
-	{ TEXT_(T_DOCUMENT_INFO), cast_uchar "=", TEXT_(T_HK_DOCUMENT_INFO), MENU_FUNC menu_doc_info, NULL, 0, 0 },
-	{ TEXT_(T_FRAME_AT_FULL_SCREEN), cast_uchar "f", TEXT_(T_HK_FRAME_AT_FULL_SCREEN), MENU_FUNC menu_for_frame, (void *)set_frame, 0, 0 },
+	{ TEXT_(T_TOGGLE_HTML_PLAIN), cast_uchar "\\", TEXT_(T_HK_TOGGLE_HTML_PLAIN), menu_toggle, NULL, 0, 0 },
+	{ TEXT_(T_DOCUMENT_INFO), cast_uchar "=", TEXT_(T_HK_DOCUMENT_INFO), menu_doc_info, NULL, 0, 0 },
+	{ TEXT_(T_FRAME_AT_FULL_SCREEN), cast_uchar "f", TEXT_(T_HK_FRAME_AT_FULL_SCREEN), menu_for_frame, (void *)&set_frame_ptr, 0, 0 },
 	{ cast_uchar "", cast_uchar "", M_BAR, NULL, NULL, 0, 0 },
-	{ TEXT_(T_HTML_OPTIONS), cast_uchar "", TEXT_(T_HK_HTML_OPTIONS), MENU_FUNC menu_html_options, (void *)0, 0, 0 },
-	{ TEXT_(T_COLOR), cast_uchar "", TEXT_(T_HK_COLOR), MENU_FUNC menu_color, (void *)0, 0, 0 },
+	{ TEXT_(T_HTML_OPTIONS), cast_uchar "", TEXT_(T_HK_HTML_OPTIONS), menu_html_options, NULL, 0, 0 },
+	{ TEXT_(T_COLOR), cast_uchar "", TEXT_(T_HK_COLOR), menu_color, NULL, 0, 0 },
 	{ NULL, NULL, 0, NULL, NULL, 0, 0 }
 };
 
-static void do_view_menu(struct terminal *term, void *xxx, struct session *ses)
+static void do_view_menu(struct terminal *term, void *xxx, void *ses_)
 {
+	struct session *ses = (struct session *)ses_;
 	if (F || term->spec->col) {
 		if (!anonymous) do_menu(term, (struct menu_item *)view_menu_color, ses);
 		else do_menu(term, (struct menu_item *)view_menu_anon_color, ses);
@@ -3557,52 +3585,52 @@ static void do_view_menu(struct terminal *term, void *xxx, struct session *ses)
 
 
 static_const struct menu_item help_menu[] = {
-	{ TEXT_(T_ABOUT), cast_uchar "", TEXT_(T_HK_ABOUT), MENU_FUNC menu_about, (void *)0, 0, 0 },
-	{ TEXT_(T_KEYS), cast_uchar "F1", TEXT_(T_HK_KEYS), MENU_FUNC menu_keys, (void *)0, 0, 0 },
-	{ TEXT_(T_MANUAL), cast_uchar "", TEXT_(T_HK_MANUAL), MENU_FUNC menu_manual, (void *)0, 0, 0 },
-	{ TEXT_(T_HOMEPAGE), cast_uchar "", TEXT_(T_HK_HOMEPAGE), MENU_FUNC menu_homepage, (void *)0, 0, 0 },
-	{ TEXT_(T_COPYING), cast_uchar "", TEXT_(T_HK_COPYING), MENU_FUNC menu_copying, (void *)0, 0, 0 },
+	{ TEXT_(T_ABOUT), cast_uchar "", TEXT_(T_HK_ABOUT), menu_about, NULL, 0, 0 },
+	{ TEXT_(T_KEYS), cast_uchar "F1", TEXT_(T_HK_KEYS), menu_keys, NULL, 0, 0 },
+	{ TEXT_(T_MANUAL), cast_uchar "", TEXT_(T_HK_MANUAL), menu_url, TEXT_(T_URL_MANUAL), 0, 0 },
+	{ TEXT_(T_HOMEPAGE), cast_uchar "", TEXT_(T_HK_HOMEPAGE), menu_url, TEXT_(T_URL_HOMEPAGE), 0, 0 },
+	{ TEXT_(T_COPYING), cast_uchar "", TEXT_(T_HK_COPYING), menu_copying, NULL, 0, 0 },
 	{ NULL, NULL, 0, NULL, NULL, 0, 0 }
 };
 
 #ifdef G
 static_const struct menu_item help_menu_g[] = {
-	{ TEXT_(T_ABOUT), cast_uchar "", TEXT_(T_HK_ABOUT), MENU_FUNC menu_about, (void *)0, 0, 0 },
-	{ TEXT_(T_KEYS), cast_uchar "F1", TEXT_(T_HK_KEYS), MENU_FUNC menu_keys, (void *)0, 0, 0 },
-	{ TEXT_(T_MANUAL), cast_uchar "", TEXT_(T_HK_MANUAL), MENU_FUNC menu_manual, (void *)0, 0, 0 },
-	{ TEXT_(T_HOMEPAGE), cast_uchar "", TEXT_(T_HK_HOMEPAGE), MENU_FUNC menu_homepage, (void *)0, 0, 0 },
-	{ TEXT_(T_CALIBRATION), cast_uchar "", TEXT_(T_HK_CALIBRATION), MENU_FUNC menu_calibration, (void *)0, 0, 0 },
-	{ TEXT_(T_COPYING), cast_uchar "", TEXT_(T_HK_COPYING), MENU_FUNC menu_copying, (void *)0, 0, 0 },
+	{ TEXT_(T_ABOUT), cast_uchar "", TEXT_(T_HK_ABOUT), menu_about, NULL, 0, 0 },
+	{ TEXT_(T_KEYS), cast_uchar "F1", TEXT_(T_HK_KEYS), menu_keys, NULL, 0, 0 },
+	{ TEXT_(T_MANUAL), cast_uchar "", TEXT_(T_HK_MANUAL), menu_url, TEXT_(T_URL_MANUAL), 0, 0 },
+	{ TEXT_(T_HOMEPAGE), cast_uchar "", TEXT_(T_HK_HOMEPAGE), menu_url, TEXT_(T_URL_HOMEPAGE), 0, 0 },
+	{ TEXT_(T_CALIBRATION), cast_uchar "", TEXT_(T_HK_CALIBRATION), menu_url, TEXT_(T_URL_CALIBRATION), 0, 0 },
+	{ TEXT_(T_COPYING), cast_uchar "", TEXT_(T_HK_COPYING), menu_copying, NULL, 0, 0 },
 	{ NULL, NULL, 0, NULL, NULL, 0, 0 }
 };
 #endif
 
 static_const struct menu_item net_options_menu[] = {
-	{ TEXT_(T_CONNECTIONS), cast_uchar "", TEXT_(T_HK_CONNECTIONS), MENU_FUNC dlg_net_options, NULL, 0, 0 },
-	{ TEXT_(T_PROXIES), cast_uchar "", TEXT_(T_HK_PROXIES), MENU_FUNC dlg_proxy_options, NULL, 0, 0 },
+	{ TEXT_(T_CONNECTIONS), cast_uchar "", TEXT_(T_HK_CONNECTIONS), dlg_net_options, NULL, 0, 0 },
+	{ TEXT_(T_PROXIES), cast_uchar "", TEXT_(T_HK_PROXIES), dlg_proxy_options, NULL, 0, 0 },
 #ifdef HAVE_SSL_CERTIFICATES
-	{ TEXT_(T_SSL_OPTIONS), cast_uchar "", TEXT_(T_HK_SSL_OPTIONS), MENU_FUNC dlg_ssl_options, NULL, 0, 0 },
+	{ TEXT_(T_SSL_OPTIONS), cast_uchar "", TEXT_(T_HK_SSL_OPTIONS), dlg_ssl_options, NULL, 0, 0 },
 #endif
-	{ TEXT_(T_HTTP_OPTIONS), cast_uchar "", TEXT_(T_HK_HTTP_OPTIONS), MENU_FUNC dlg_http_options, NULL, 0, 0 },
-	{ TEXT_(T_FTP_OPTIONS), cast_uchar "", TEXT_(T_HK_FTP_OPTIONS), MENU_FUNC dlg_ftp_options, NULL, 0, 0 },
+	{ TEXT_(T_HTTP_OPTIONS), cast_uchar "", TEXT_(T_HK_HTTP_OPTIONS), dlg_http_options, NULL, 0, 0 },
+	{ TEXT_(T_FTP_OPTIONS), cast_uchar "", TEXT_(T_HK_FTP_OPTIONS), dlg_ftp_options, NULL, 0, 0 },
 #ifndef DISABLE_SMB
-	{ TEXT_(T_SMB_OPTIONS), cast_uchar "", TEXT_(T_HK_SMB_OPTIONS), MENU_FUNC dlg_smb_options, NULL, 0, 0 },
+	{ TEXT_(T_SMB_OPTIONS), cast_uchar "", TEXT_(T_HK_SMB_OPTIONS), dlg_smb_options, NULL, 0, 0 },
 #endif
 	{ NULL, NULL, 0, NULL, NULL, 0, 0 }
 };
 
 #ifdef SUPPORT_IPV6
 static_const struct menu_item net_options_ipv6_menu[] = {
-	{ TEXT_(T_CONNECTIONS), cast_uchar "", TEXT_(T_HK_CONNECTIONS), MENU_FUNC dlg_net_options, NULL, 0, 0 },
-	{ TEXT_(T_IPV6_OPTIONS), cast_uchar "", TEXT_(T_HK_IPV6_OPTIONS), MENU_FUNC dlg_ipv6_options, NULL, 0, 0 },
-	{ TEXT_(T_PROXIES), cast_uchar "", TEXT_(T_HK_PROXIES), MENU_FUNC dlg_proxy_options, NULL, 0, 0 },
+	{ TEXT_(T_CONNECTIONS), cast_uchar "", TEXT_(T_HK_CONNECTIONS), dlg_net_options, NULL, 0, 0 },
+	{ TEXT_(T_IPV6_OPTIONS), cast_uchar "", TEXT_(T_HK_IPV6_OPTIONS), dlg_ipv6_options, NULL, 0, 0 },
+	{ TEXT_(T_PROXIES), cast_uchar "", TEXT_(T_HK_PROXIES), dlg_proxy_options, NULL, 0, 0 },
 #ifdef HAVE_SSL_CERTIFICATES
-	{ TEXT_(T_SSL_OPTIONS), cast_uchar "", TEXT_(T_HK_SSL_OPTIONS), MENU_FUNC dlg_ssl_options, NULL, 0, 0 },
+	{ TEXT_(T_SSL_OPTIONS), cast_uchar "", TEXT_(T_HK_SSL_OPTIONS), dlg_ssl_options, NULL, 0, 0 },
 #endif
-	{ TEXT_(T_HTTP_OPTIONS), cast_uchar "", TEXT_(T_HK_HTTP_OPTIONS), MENU_FUNC dlg_http_options, NULL, 0, 0 },
-	{ TEXT_(T_FTP_OPTIONS), cast_uchar "", TEXT_(T_HK_FTP_OPTIONS), MENU_FUNC dlg_ftp_options, NULL, 0, 0 },
+	{ TEXT_(T_HTTP_OPTIONS), cast_uchar "", TEXT_(T_HK_HTTP_OPTIONS), dlg_http_options, NULL, 0, 0 },
+	{ TEXT_(T_FTP_OPTIONS), cast_uchar "", TEXT_(T_HK_FTP_OPTIONS), dlg_ftp_options, NULL, 0, 0 },
 #ifndef DISABLE_SMB
-	{ TEXT_(T_SMB_OPTIONS), cast_uchar "", TEXT_(T_HK_SMB_OPTIONS), MENU_FUNC dlg_smb_options, NULL, 0, 0 },
+	{ TEXT_(T_SMB_OPTIONS), cast_uchar "", TEXT_(T_HK_SMB_OPTIONS), dlg_smb_options, NULL, 0, 0 },
 #endif
 	{ NULL, NULL, 0, NULL, NULL, 0, 0 }
 };
@@ -3624,51 +3652,52 @@ static void menu_write_config(struct terminal *term, void *xxx, void *yyy)
 }
 
 static_const struct menu_item setup_menu_1[] = {
-	{ TEXT_(T_LANGUAGE), cast_uchar ">", TEXT_(T_HK_LANGUAGE), MENU_FUNC menu_language_list, NULL, 1, 1 },
+	{ TEXT_(T_LANGUAGE), cast_uchar ">", TEXT_(T_HK_LANGUAGE), menu_language_list, NULL, 1, 1 },
 };
 
 static_const struct menu_item setup_menu_2[] = {
-	{ TEXT_(T_CHARACTER_SET), cast_uchar ">", TEXT_(T_HK_CHARACTER_SET), MENU_FUNC charset_list, (void *)1, 1, 1 },
-	{ TEXT_(T_TERMINAL_OPTIONS), cast_uchar "", TEXT_(T_HK_TERMINAL_OPTIONS), MENU_FUNC terminal_options, NULL, 0, 1 },
+	{ TEXT_(T_CHARACTER_SET), cast_uchar ">", TEXT_(T_HK_CHARACTER_SET), charset_list, (void *)1, 1, 1 },
+	{ TEXT_(T_TERMINAL_OPTIONS), cast_uchar "", TEXT_(T_HK_TERMINAL_OPTIONS), terminal_options, NULL, 0, 1 },
 };
 
 #ifdef G
 static_const struct menu_item setup_menu_3[] = {
-	{ TEXT_(T_VIDEO_OPTIONS), cast_uchar "", TEXT_(T_HK_VIDEO_OPTIONS), MENU_FUNC video_options, NULL, 0, 1 },
+	{ TEXT_(T_VIDEO_OPTIONS), cast_uchar "", TEXT_(T_HK_VIDEO_OPTIONS), video_options, NULL, 0, 1 },
 };
 #endif
 
 static_const struct menu_item setup_menu_4[] = {
-	{ TEXT_(T_SCREEN_MARGINS), cast_uchar "", TEXT_(T_HK_SCREEN_MARGINS), MENU_FUNC screen_margins, NULL, 0, 1 },
+	{ TEXT_(T_SCREEN_MARGINS), cast_uchar "", TEXT_(T_HK_SCREEN_MARGINS), screen_margins, NULL, 0, 1 },
 };
 
 static_const struct menu_item setup_menu_5[] = {
-	{ TEXT_(T_NETWORK_OPTIONS), cast_uchar ">", TEXT_(T_HK_NETWORK_OPTIONS), MENU_FUNC network_menu, NULL, 1, 1 },
+	{ TEXT_(T_NETWORK_OPTIONS), cast_uchar ">", TEXT_(T_HK_NETWORK_OPTIONS), network_menu, NULL, 1, 1 },
 };
 
 static_const struct menu_item setup_menu_6[] = {
-	{ TEXT_(T_MISCELANEOUS_OPTIONS), cast_uchar "", TEXT_(T_HK_MISCELANEOUS_OPTIONS), MENU_FUNC miscelaneous_options, NULL, 0, 1 },
+	{ TEXT_(T_MISCELANEOUS_OPTIONS), cast_uchar "", TEXT_(T_HK_MISCELANEOUS_OPTIONS), miscelaneous_options, NULL, 0, 1 },
 };
 
 static_const struct menu_item setup_menu_7[] = {
 #ifdef JS
-	{ TEXT_(T_JAVASCRIPT_OPTIONS), cast_uchar "", TEXT_(T_HK_JAVASCRIPT_OPTIONS), MENU_FUNC javascript_options, NULL, 0, 1 },
+	{ TEXT_(T_JAVASCRIPT_OPTIONS), cast_uchar "", TEXT_(T_HK_JAVASCRIPT_OPTIONS), javascript_options, NULL, 0, 1 },
 #endif
-	{ TEXT_(T_CACHE), cast_uchar "", TEXT_(T_HK_CACHE), MENU_FUNC cache_opt, NULL, 0, 1 },
-	{ TEXT_(T_MAIL_AND_TELNEL), cast_uchar "", TEXT_(T_HK_MAIL_AND_TELNEL), MENU_FUNC net_programs, NULL, 0, 1 },
-	{ TEXT_(T_ASSOCIATIONS), cast_uchar "", TEXT_(T_HK_ASSOCIATIONS), MENU_FUNC menu_assoc_manager, NULL, 0, 1 },
-	{ TEXT_(T_FILE_EXTENSIONS), cast_uchar "", TEXT_(T_HK_FILE_EXTENSIONS), MENU_FUNC menu_ext_manager, NULL, 0, 1 },
-	{ TEXT_(T_BLOCK_LIST), cast_uchar "", TEXT_(T_HK_BLOCK_LIST), MENU_FUNC block_manager, NULL, 0, 0 },
+	{ TEXT_(T_CACHE), cast_uchar "", TEXT_(T_HK_CACHE), cache_opt, NULL, 0, 1 },
+	{ TEXT_(T_MAIL_AND_TELNEL), cast_uchar "", TEXT_(T_HK_MAIL_AND_TELNEL), net_programs, NULL, 0, 1 },
+	{ TEXT_(T_ASSOCIATIONS), cast_uchar "", TEXT_(T_HK_ASSOCIATIONS), menu_assoc_manager, NULL, 0, 1 },
+	{ TEXT_(T_FILE_EXTENSIONS), cast_uchar "", TEXT_(T_HK_FILE_EXTENSIONS), menu_ext_manager, NULL, 0, 1 },
+	{ TEXT_(T_BLOCK_LIST), cast_uchar "", TEXT_(T_HK_BLOCK_LIST), block_manager, NULL, 0, 0 },
 	{ cast_uchar "", cast_uchar "", M_BAR, NULL, NULL, 0, 1 },
-	{ TEXT_(T_SAVE_OPTIONS), cast_uchar "", TEXT_(T_HK_SAVE_OPTIONS), MENU_FUNC menu_write_config, NULL, 0, 1 },
+	{ TEXT_(T_SAVE_OPTIONS), cast_uchar "", TEXT_(T_HK_SAVE_OPTIONS), menu_write_config, NULL, 0, 1 },
 };
 
 static_const struct menu_item setup_menu_8[] = {
 	{ NULL, NULL, 0, NULL, NULL, 0, 0 }
 };
 
-static void do_setup_menu(struct terminal *term, void *xxx, struct session *ses)
+static void do_setup_menu(struct terminal *term, void *xxx, void *ses_)
 {
+	struct session *ses = (struct session *)ses_;
 	struct menu_item *setup_menu, *e;
 	int size =
 		sizeof(setup_menu_1) +
@@ -3719,39 +3748,35 @@ static void do_setup_menu(struct terminal *term, void *xxx, struct session *ses)
 	do_menu(term, setup_menu, ses);
 }
 
+static void do_help_menu(struct terminal *term, void *xxx, void *ses_)
+{
+	struct session *ses = (struct session *)ses_;
+	do_menu(term, (struct menu_item *)gf_val(help_menu, help_menu_g), ses);
+}
+
 
 static_const struct menu_item main_menu[] = {
-	{ TEXT_(T_FILE), cast_uchar "", TEXT_(T_HK_FILE), MENU_FUNC do_file_menu, NULL, 1, 1 },
-	{ TEXT_(T_VIEW), cast_uchar "", TEXT_(T_HK_VIEW), MENU_FUNC do_view_menu, NULL, 1, 1 },
-	{ TEXT_(T_LINK), cast_uchar "", TEXT_(T_HK_LINK), MENU_FUNC link_menu, NULL, 1, 1 },
-	{ TEXT_(T_DOWNLOADS), cast_uchar "", TEXT_(T_HK_DOWNLOADS), MENU_FUNC downloads_menu, NULL, 1, 1 },
-	{ TEXT_(T_SETUP), cast_uchar "", TEXT_(T_HK_SETUP), MENU_FUNC do_setup_menu, NULL, 1, 1 },
-	{ TEXT_(T_HELP), cast_uchar "", TEXT_(T_HK_HELP), MENU_FUNC do_menu, (struct menu_item *)help_menu, 1, 1 },
+	{ TEXT_(T_FILE), cast_uchar "", TEXT_(T_HK_FILE), do_file_menu, NULL, 1, 1 },
+	{ TEXT_(T_VIEW), cast_uchar "", TEXT_(T_HK_VIEW), do_view_menu, NULL, 1, 1 },
+	{ TEXT_(T_LINK), cast_uchar "", TEXT_(T_HK_LINK), link_menu, NULL, 1, 1 },
+	{ TEXT_(T_DOWNLOADS), cast_uchar "", TEXT_(T_HK_DOWNLOADS), downloads_menu, NULL, 1, 1 },
+	{ TEXT_(T_SETUP), cast_uchar "", TEXT_(T_HK_SETUP), do_setup_menu, NULL, 1, 1 },
+	{ TEXT_(T_HELP), cast_uchar "", TEXT_(T_HK_HELP), do_help_menu, NULL, 1, 1 },
 	{ NULL, NULL, 0, NULL, NULL, 0, 0 }
 };
 
 #ifdef G
 
-static_const struct menu_item main_menu_g[] = {
-	{ TEXT_(T_FILE), cast_uchar "", TEXT_(T_HK_FILE), MENU_FUNC do_file_menu, NULL, 1, 1 },
-	{ TEXT_(T_VIEW), cast_uchar "", TEXT_(T_HK_VIEW), MENU_FUNC do_view_menu, NULL, 1, 1 },
-	{ TEXT_(T_LINK), cast_uchar "", TEXT_(T_HK_LINK), MENU_FUNC link_menu, NULL, 1, 1 },
-	{ TEXT_(T_DOWNLOADS), cast_uchar "", TEXT_(T_HK_DOWNLOADS), MENU_FUNC downloads_menu, NULL, 1, 1 },
-	{ TEXT_(T_SETUP), cast_uchar "", TEXT_(T_HK_SETUP), MENU_FUNC do_setup_menu, NULL, 1, 1 },
-	{ TEXT_(T_HELP), cast_uchar "", TEXT_(T_HK_HELP), MENU_FUNC do_menu, (struct menu_item *)help_menu_g, 1, 1 },
-	{ NULL, NULL, 0, NULL, NULL, 0, 0 }
-};
-
 #ifdef GRDRV_VIRTUAL_DEVICES
 
 static_const struct menu_item main_menu_g_windows[] = {
-	{ TEXT_(T_FILE), cast_uchar "", TEXT_(T_HK_FILE), MENU_FUNC do_file_menu, NULL, 1, 1 },
-	{ TEXT_(T_VIEW), cast_uchar "", TEXT_(T_HK_VIEW), MENU_FUNC do_view_menu, NULL, 1, 1 },
-	{ TEXT_(T_LINK), cast_uchar "", TEXT_(T_HK_LINK), MENU_FUNC link_menu, NULL, 1, 1 },
-	{ TEXT_(T_DOWNLOADS), cast_uchar "", TEXT_(T_HK_DOWNLOADS), MENU_FUNC downloads_menu, NULL, 1, 1 },
-	{ TEXT_(T_WINDOWS), cast_uchar "", TEXT_(T_HK_WINDOWS), MENU_FUNC windows_menu, NULL, 1, 1 },
-	{ TEXT_(T_SETUP), cast_uchar "", TEXT_(T_HK_SETUP), MENU_FUNC do_setup_menu, NULL, 1, 1 },
-	{ TEXT_(T_HELP), cast_uchar "", TEXT_(T_HK_HELP), MENU_FUNC do_menu, (struct menu_item *)help_menu_g, 1, 1 },
+	{ TEXT_(T_FILE), cast_uchar "", TEXT_(T_HK_FILE), do_file_menu, NULL, 1, 1 },
+	{ TEXT_(T_VIEW), cast_uchar "", TEXT_(T_HK_VIEW), do_view_menu, NULL, 1, 1 },
+	{ TEXT_(T_LINK), cast_uchar "", TEXT_(T_HK_LINK), link_menu, NULL, 1, 1 },
+	{ TEXT_(T_DOWNLOADS), cast_uchar "", TEXT_(T_HK_DOWNLOADS), downloads_menu, NULL, 1, 1 },
+	{ TEXT_(T_WINDOWS), cast_uchar "", TEXT_(T_HK_WINDOWS), windows_menu, NULL, 1, 1 },
+	{ TEXT_(T_SETUP), cast_uchar "", TEXT_(T_HK_SETUP), do_setup_menu, NULL, 1, 1 },
+	{ TEXT_(T_HELP), cast_uchar "", TEXT_(T_HK_HELP), do_help_menu, NULL, 1, 1 },
 	{ NULL, NULL, 0, NULL, NULL, 0, 0 }
 };
 
@@ -3768,7 +3793,7 @@ void activate_bfu_technology(struct session *ses, int item)
 	/* decc_volatile to avoid compiler bug */
 	struct menu_item * decc_volatile m = (struct menu_item *)main_menu;
 #ifdef G
-	struct menu_item * decc_volatile mg = (struct menu_item *)main_menu_g;
+	struct menu_item * decc_volatile mg = m;
 #ifdef GRDRV_VIRTUAL_DEVICES
 	if (have_windows_menu)
 		mg = (struct menu_item *)main_menu_g_windows;
@@ -3781,12 +3806,12 @@ struct history goto_url_history = { 0, { &goto_url_history.items, &goto_url_hist
 
 void dialog_goto_url(struct session *ses, unsigned char *url)
 {
-	input_field(ses->term, NULL, TEXT_(T_GOTO_URL), TEXT_(T_ENTER_URL), ses, &goto_url_history, MAX_INPUT_URL_LEN, url, 0, 0, NULL, TEXT_(T_OK), goto_url, TEXT_(T_CANCEL), NULL, NULL);
+	input_field(ses->term, NULL, TEXT_(T_GOTO_URL), TEXT_(T_ENTER_URL), ses, &goto_url_history, MAX_INPUT_URL_LEN, url, 0, 0, NULL, 2, TEXT_(T_OK), goto_url, TEXT_(T_CANCEL), input_field_null);
 }
 
 void dialog_save_url(struct session *ses)
 {
-	input_field(ses->term, NULL, TEXT_(T_SAVE_URL), TEXT_(T_ENTER_URL), ses, &goto_url_history, MAX_INPUT_URL_LEN, cast_uchar "", 0, 0, NULL, TEXT_(T_OK), save_url, TEXT_(T_CANCEL), NULL, NULL);
+	input_field(ses->term, NULL, TEXT_(T_SAVE_URL), TEXT_(T_ENTER_URL), ses, &goto_url_history, MAX_INPUT_URL_LEN, cast_uchar "", 0, 0, NULL, 2, TEXT_(T_OK), save_url, TEXT_(T_CANCEL), input_field_null);
 }
 
 
@@ -3898,9 +3923,9 @@ free_h_ret:
 			ses->term,
 			getml(h, h->file, h->url, h->head, NULL),
 			TEXT_(T_FILE_ALREADY_EXISTS),
-			AL_CENTER|AL_EXTD_TEXT,
-			TEXT_(T_DIRECTORY), cast_uchar " ", h->file, cast_uchar " ", TEXT_(T_ALREADY_EXISTS), NULL,
-			h,
+			AL_CENTER,
+			TEXT_(T_DIRECTORY), cast_uchar " ", h->file, cast_uchar " ", TEXT_(T_ALREADY_EXISTS), MSG_BOX_END,
+			(void *)h,
 			2,
 			TEXT_(T_RENAME), does_file_exist_rename, B_ENTER,
 			TEXT_(T_CANCEL), does_file_exist_cancel, B_ESC
@@ -3910,9 +3935,9 @@ free_h_ret:
 			ses->term,
 			getml(h, h->file, h->url, h->head, NULL),
 			TEXT_(T_FILE_ALREADY_EXISTS),
-			AL_CENTER|AL_EXTD_TEXT,
-			TEXT_(T_FILE), cast_uchar " ", h->file, cast_uchar " ", msg, cast_uchar " ", TEXT_(T_DO_YOU_WISH_TO_OVERWRITE), NULL,
-			h,
+			AL_CENTER,
+			TEXT_(T_FILE), cast_uchar " ", h->file, cast_uchar " ", msg, cast_uchar " ", TEXT_(T_DO_YOU_WISH_TO_OVERWRITE), MSG_BOX_END,
+			(void *)h,
 			3,
 			TEXT_(T_OVERWRITE), does_file_exist_overwrite, B_ENTER,
 			TEXT_(T_RENAME), does_file_exist_rename, 0,
@@ -3923,9 +3948,9 @@ free_h_ret:
 			ses->term,
 			getml(h, h->file, h->url, h->head, NULL),
 			TEXT_(T_FILE_ALREADY_EXISTS),
-			AL_CENTER|AL_EXTD_TEXT,
-			TEXT_(T_FILE), cast_uchar " ", h->file, cast_uchar " ", msg, cast_uchar " ", TEXT_(T_DO_YOU_WISH_TO_CONTINUE), NULL,
-			h,
+			AL_CENTER,
+			TEXT_(T_FILE), cast_uchar " ", h->file, cast_uchar " ", msg, cast_uchar " ", TEXT_(T_DO_YOU_WISH_TO_CONTINUE), MSG_BOX_END,
+			(void *)h,
 			4,
 			TEXT_(T_CONTINUE), does_file_exist_continue, B_ENTER,
 			TEXT_(T_OVERWRITE), does_file_exist_overwrite, 0,
@@ -3939,7 +3964,7 @@ free_h_ret:
 static struct history file_history = { 0, { &file_history.items, &file_history.items } };
 
 
-static void query_file_cancel(void *d_)
+static void query_file_cancel(void *d_, unsigned char *s_)
 {
 	struct does_file_exist_s *d = (struct does_file_exist_s *)d_;
 	if (d->cancel) d->cancel(d->ses);
@@ -3973,7 +3998,7 @@ void query_file(struct session *ses, unsigned char *url, unsigned char *head, vo
 	h->url = stracpy(url);
 	h->head = stracpy(head);
 
-	input_field(ses->term, getml(h, h->url, h->head, NULL), TEXT_(T_DOWNLOAD), TEXT_(T_SAVE_TO_FILE), h, &file_history, MAX_INPUT_URL_LEN, def, 0, 0, NULL, TEXT_(T_OK), does_file_exist, TEXT_(T_CANCEL), query_file_cancel, NULL);
+	input_field(ses->term, getml(h, h->url, h->head, NULL), TEXT_(T_DOWNLOAD), TEXT_(T_SAVE_TO_FILE), h, &file_history, MAX_INPUT_URL_LEN, def, 0, 0, NULL, 2, TEXT_(T_OK), does_file_exist, TEXT_(T_CANCEL), query_file_cancel);
 	mem_free(def);
 }
 
@@ -3982,19 +4007,19 @@ static struct history search_history = { 0, { &search_history.items, &search_his
 void search_back_dlg(struct session *ses, struct f_data_c *f, int a)
 {
 	if (list_empty(ses->history) || !f->f_data || !f->vs) {
-		msg_box(ses->term, NULL, TEXT_(T_SEARCH), AL_LEFT, TEXT_(T_YOU_ARE_NOWHERE), NULL, 1, TEXT_(T_OK), NULL, B_ENTER | B_ESC);
+		msg_box(ses->term, NULL, TEXT_(T_SEARCH), AL_LEFT, TEXT_(T_YOU_ARE_NOWHERE), MSG_BOX_END, NULL, 1, TEXT_(T_OK), msg_box_null, B_ENTER | B_ESC);
 		return;
 	}
-	input_field(ses->term, NULL, TEXT_(T_SEARCH_BACK), TEXT_(T_SEARCH_FOR_TEXT), ses, &search_history, MAX_INPUT_URL_LEN, cast_uchar "", 0, 0, NULL, TEXT_(T_OK), search_for_back, TEXT_(T_CANCEL), NULL, NULL);
+	input_field(ses->term, NULL, TEXT_(T_SEARCH_BACK), TEXT_(T_SEARCH_FOR_TEXT), ses, &search_history, MAX_INPUT_URL_LEN, cast_uchar "", 0, 0, NULL, 2, TEXT_(T_OK), search_for_back, TEXT_(T_CANCEL), input_field_null);
 }
 
 void search_dlg(struct session *ses, struct f_data_c *f, int a)
 {
 	if (list_empty(ses->history) || !f->f_data || !f->vs) {
-		msg_box(ses->term, NULL, TEXT_(T_SEARCH_FOR_TEXT), AL_LEFT, TEXT_(T_YOU_ARE_NOWHERE), NULL, 1, TEXT_(T_OK), NULL, B_ENTER | B_ESC);
+		msg_box(ses->term, NULL, TEXT_(T_SEARCH_FOR_TEXT), AL_LEFT, TEXT_(T_YOU_ARE_NOWHERE), MSG_BOX_END, NULL, 1, TEXT_(T_OK), msg_box_null, B_ENTER | B_ESC);
 		return;
 	}
-	input_field(ses->term, NULL, TEXT_(T_SEARCH), TEXT_(T_SEARCH_FOR_TEXT), ses, &search_history, MAX_INPUT_URL_LEN, cast_uchar "", 0, 0, NULL, TEXT_(T_OK), search_for, TEXT_(T_CANCEL), NULL, NULL);
+	input_field(ses->term, NULL, TEXT_(T_SEARCH), TEXT_(T_SEARCH_FOR_TEXT), ses, &search_history, MAX_INPUT_URL_LEN, cast_uchar "", 0, 0, NULL, 2, TEXT_(T_OK), search_for, TEXT_(T_CANCEL), input_field_null);
 }
 
 void free_history_lists(void)

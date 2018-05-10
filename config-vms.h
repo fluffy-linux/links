@@ -405,8 +405,14 @@
 /* Define if you have the strlen function.  */
 #define HAVE_STRLEN 1
 
+/* Define if you have the strmode function.  */
+/* #undef HAVE_STRMODE */
+
 /* Define if you have the strncmp function.  */
 #define HAVE_STRNCMP 1
+
+/* Define if you have the strncpy function.  */
+#define HAVE_STRNCPY 1
 
 /* Define if you have the strptime function.  */
 #define HAVE_STRPTIME 1
@@ -497,6 +503,9 @@
 
 /* Define if you have the <brotli/decode.h> header file.  */
 /* #undef HAVE_BROTLI_DECODE_H */
+
+/* Define if you have the <bsd/string.h> header file.  */
+/* #undef HAVE_BSD_STRING_H */
 
 /* Define if you have the <bzlib.h> header file.  */
 /* #undef HAVE_BZLIB_H */
@@ -741,6 +750,9 @@
 /* Define if you have the brotlidec library (-lbrotlidec).  */
 /* #undef HAVE_LIBBROTLIDEC */
 
+/* Define if you have the bsd library (-lbsd).  */
+/* #undef HAVE_LIBBSD */
+
 /* Define if you have the bz2 library (-lbz2).  */
 /* #undef HAVE_LIBBZ2 */
 
@@ -826,11 +838,11 @@
 #define PACKAGE "links"
 
 /* Version number of package */
-#define VERSION "2.15"
+#define VERSION "2.16"
 
 
 /* */
-#define VERSION "2.15"
+#define VERSION "2.16"
 
 /* */
 /* #undef HAVE_OPENMP */

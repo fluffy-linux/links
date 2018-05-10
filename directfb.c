@@ -520,7 +520,7 @@ directfb_check_events (void *pointer)
           continue;
         }
 
-      if (!data || data->id != event.window_id)
+      if (!gd || data->id != event.window_id)
         {
           gd = directfb_lookup_in_table (event.window_id);
           if (!gd)

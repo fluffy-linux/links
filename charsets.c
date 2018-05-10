@@ -262,9 +262,10 @@ unsigned get_utf_8(unsigned char **s)
 		(*s)++;
 		v = (v << 6) + c;
 	}
-	if (v < min) {
+	if (v < min)
 		return 0;
-	}
+	if (v > 0x10FFFF)
+		return 0;
 	return v;
 }
 
@@ -581,7 +582,7 @@ int compare_case_utf8(unsigned char *u1, unsigned char *u2)
 				x1 = u1;
 				GET_UTF_8(u1, c1);
 				BIN_SEARCH(array_elements(unicode_upcase), UP_EQUAL, UP_ABOVE, c1, cc1);
-				if (cc1 != -1) c1 = unicode_upcase[cc1].n;
+				if (cc1 >= 0) c1 = unicode_upcase[cc1].n;
 			} while (c1 == ' ');
 			u1 = x1;
 		}

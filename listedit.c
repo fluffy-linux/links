@@ -763,10 +763,10 @@ predratovano:
 			NULL,  /* blocks to free */
 			TEXT_(T_MOVE),  /* title */
 			AL_CENTER,  /* alignment */
-			TEXT_(T_NO_ITEMS_SELECTED),  /* text */
+			TEXT_(T_NO_ITEMS_SELECTED),MSG_BOX_END,  /* text */
 			NULL,  /* data */
 			1,  /* # of buttons */
-			TEXT_(T_CANCEL), NULL, B_ESC|B_ENTER  /* button1 */
+			TEXT_(T_CANCEL), msg_box_null, B_ESC|B_ENTER  /* button1 */
 		);
 	} else {
 		ld->modified = 1;
@@ -940,11 +940,11 @@ static int list_item_delete(struct dialog_data *dlg,struct dialog_item_data *use
 				term,   /* terminal */
 				getml(txt,narez,NULL),  /* blocks to free */
 				TEXT_(T_DELETE_FOLDER),  /* title */
-				AL_CENTER|AL_EXTD_TEXT,  /* alignment */
-				TEXT_(T_FOLDER),cast_uchar " \"",txt,cast_uchar "\" ",TEXT_(T_NOT_EMPTY_SURE_DELETE),NULL,  /* text */
-				narez,  /* data for ld->delete_item */
+				AL_CENTER,  /* alignment */
+				TEXT_(T_FOLDER),cast_uchar " \"",txt,cast_uchar "\" ",TEXT_(T_NOT_EMPTY_SURE_DELETE),MSG_BOX_END,  /* text */
+				(void *)narez,  /* data for ld->delete_item */
 				2,  /* # of buttons */
-				TEXT_(T_NO),NULL,B_ESC,  /* button1 */
+				TEXT_(T_NO),msg_box_null,B_ESC,  /* button1 */
 				TEXT_(T_YES),delete_folder_recursively,B_ENTER  /* button2 */
 			);
 		else
@@ -952,12 +952,12 @@ static int list_item_delete(struct dialog_data *dlg,struct dialog_item_data *use
 				term,   /* terminal */
 				getml(txt,narez,NULL),  /* blocks to free */
 				TEXT_(T_DELETE_FOLDER),  /* title */
-				AL_CENTER|AL_EXTD_TEXT,  /* alignment */
-				TEXT_(T_SURE_DELETE),cast_uchar " ",TEXT_(T_fOLDER),cast_uchar " \"",txt,cast_uchar "\"?",NULL,  /* null-terminated text */
-				narez,  /* data for ld->delete_item */
+				AL_CENTER,  /* alignment */
+				TEXT_(T_SURE_DELETE),cast_uchar " ",TEXT_(T_fOLDER),cast_uchar " \"",txt,cast_uchar "\"?",MSG_BOX_END,  /* null-terminated text */
+				(void *)narez,  /* data for ld->delete_item */
 				2,  /* # of buttons */
 				TEXT_(T_YES),delete_ok,B_ENTER,  /* button1 */
-				TEXT_(T_NO),NULL,B_ESC  /* button2 */
+				TEXT_(T_NO),msg_box_null,B_ESC  /* button2 */
 			);
 	}
 	else   /* item */
@@ -965,12 +965,12 @@ static int list_item_delete(struct dialog_data *dlg,struct dialog_item_data *use
 			term,   /* terminal */
 			getml(txt,narez,NULL),  /* blocks to free */
 			TEXT_(ld->delete_dialog_title),  /* title */
-			AL_CENTER|AL_EXTD_TEXT,  /* alignment */
-			TEXT_(T_SURE_DELETE),cast_uchar " ",TEXT_(ld->item_description),cast_uchar " \"",txt,cast_uchar "\"?",NULL,  /* null-terminated text */
-			narez,  /* data for ld->delete_item */
+			AL_CENTER,  /* alignment */
+			TEXT_(T_SURE_DELETE),cast_uchar " ",TEXT_(ld->item_description),cast_uchar " \"",txt,cast_uchar "\"?",MSG_BOX_END,  /* null-terminated text */
+			(void *)narez,  /* data for ld->delete_item */
 			2,  /* # of buttons */
 			TEXT_(T_YES),delete_ok,B_ENTER,  /* button1 */
-			TEXT_(T_NO),NULL,B_ESC  /* button2 */
+			TEXT_(T_NO),msg_box_null,B_ESC  /* button2 */
 		);
 	return 0;
 }
@@ -1251,7 +1251,7 @@ static void list_find_next(struct redraw_data *rd, int direction)
 	struct session *ses=(struct session *)(dlg->dlg->udata);
 	struct list* item;
 
-	if (!ld->search_word) {msg_box(ses->term, NULL, TEXT_(T_SEARCH), AL_CENTER, TEXT_(T_NO_PREVIOUS_SEARCH), NULL, 1, TEXT_(T_CANCEL), NULL, B_ENTER | B_ESC); return;}
+	if (!ld->search_word) {msg_box(ses->term, NULL, TEXT_(T_SEARCH), AL_CENTER, TEXT_(T_NO_PREVIOUS_SEARCH), MSG_BOX_END, NULL, 1, TEXT_(T_CANCEL), msg_box_null, B_ENTER | B_ESC); return;}
 
 	if ((item=ld->find_item(ld->current_pos,ld->search_word,direction)))
 	{
@@ -1267,7 +1267,7 @@ static void list_find_next(struct redraw_data *rd, int direction)
 		if (!F) if (!ses->term->spec->block_cursor || ses->term->spec->braille) set_cursor(ses->term, dlg->x + DIALOG_LB, dlg->y+DIALOG_TB+ld->win_pos, dlg->x + DIALOG_LB, dlg->y+DIALOG_TB+ld->win_pos);
 	}
 	else
-		msg_box(ses->term, NULL, TEXT_(T_SEARCH), AL_CENTER, TEXT_(T_SEARCH_STRING_NOT_FOUND), NULL, 1, TEXT_(T_CANCEL), NULL, B_ENTER | B_ESC);
+		msg_box(ses->term, NULL, TEXT_(T_SEARCH), AL_CENTER, TEXT_(T_SEARCH_STRING_NOT_FOUND), MSG_BOX_END, NULL, 1, TEXT_(T_CANCEL), msg_box_null, B_ENTER | B_ESC);
 }
 
 static void list_search_for_back(void *rd_, unsigned char *str)
@@ -1325,6 +1325,7 @@ static int list_event_handler(struct dialog_data *dlg, struct links_event *ev)
 	switch ((int)ev->ev)
 	{
 		case EV_KBD:
+		if (ev->y & KBD_PASTE) break;
 		if (ld->type==1)  /* tree list */
 		{
 			if (ev->x==' ')  /* toggle folder */
@@ -1357,7 +1358,7 @@ static int list_event_handler(struct dialog_data *dlg, struct links_event *ev)
 			r->ld=ld;
 			r->dlg=dlg;
 
-			input_field(ses->term, getml(r,NULL), TEXT_(T_SEARCH), TEXT_(T_SEARCH_FOR_TEXT), r, ld->search_history, MAX_INPUT_URL_LEN, cast_uchar "", 0, 0, NULL, TEXT_(T_OK), list_search_for, TEXT_(T_CANCEL), NULL, NULL);
+			input_field(ses->term, getml(r,NULL), TEXT_(T_SEARCH), TEXT_(T_SEARCH_FOR_TEXT), r, ld->search_history, MAX_INPUT_URL_LEN, cast_uchar "", 0, 0, NULL, 2, TEXT_(T_OK), list_search_for, TEXT_(T_CANCEL), input_field_null);
 			return EVENT_PROCESSED;
 		}
 		if (ev->x=='?') /* search back */
@@ -1368,7 +1369,7 @@ static int list_event_handler(struct dialog_data *dlg, struct links_event *ev)
 			r->ld=ld;
 			r->dlg=dlg;
 
-			input_field(ses->term, getml(r,NULL), TEXT_(T_SEARCH_BACK), TEXT_(T_SEARCH_FOR_TEXT), r, ld->search_history, MAX_INPUT_URL_LEN, cast_uchar "", 0, 0, NULL, TEXT_(T_OK), list_search_for_back, TEXT_(T_CANCEL), NULL, NULL);
+			input_field(ses->term, getml(r,NULL), TEXT_(T_SEARCH_BACK), TEXT_(T_SEARCH_FOR_TEXT), r, ld->search_history, MAX_INPUT_URL_LEN, cast_uchar "", 0, 0, NULL, 2, TEXT_(T_OK), list_search_for_back, TEXT_(T_CANCEL), input_field_null);
 			return EVENT_PROCESSED;
 		}
 		if (ev->x=='n') /* find next */
@@ -1826,10 +1827,10 @@ int test_list_window_in_use(struct list_description *ld, struct terminal *term)
 				NULL,
 				TEXT_(T_INFO),
 				AL_CENTER,
-				TEXT_(ld->already_in_use),
+				TEXT_(ld->already_in_use),MSG_BOX_END,
 				NULL,
 				1,
-				TEXT_(T_CANCEL),NULL,B_ENTER|B_ESC
+				TEXT_(T_CANCEL),msg_box_null,B_ENTER|B_ESC
 			);
 		return 1;
 	}

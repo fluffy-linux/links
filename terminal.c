@@ -640,24 +640,30 @@ struct terminal *init_term(int fdin, int fdout, void (*root_window)(struct windo
 static int process_utf_8(struct terminal *term, struct links_event *ev)
 {
 #if defined(G) || defined(ENABLE_UTF8)
-	if (ev->ev == EV_KBD && ((!F && term_charset(term) == utf8_table)
+	if (ev->ev == EV_KBD) {
+		if ((!F && term_charset(term) == utf8_table)
 #ifdef G
-	    || (F && !(drv->flags & GD_UNICODE_KEYS) && g_kbd_codepage(drv) == utf8_table)
+		    || (F && !(drv->flags & GD_UNICODE_KEYS) && g_kbd_codepage(drv) == utf8_table)
 #endif
-	    )) {
-		size_t l;
-		unsigned char *p;
-		unsigned c;
-		if (ev->x <= 0 || ev->x >= 0x100) goto direct;
-		if ((l = strlen(cast_const_char term->utf8_buffer)) >= sizeof(term->utf8_buffer) - 1 || ev->x < 0x80 || ev->x >= 0xc0)
-			term->utf8_buffer[0] = 0, l = 0;
-		term->utf8_buffer[l] = (unsigned char)ev->x;
-		term->utf8_buffer[l + 1] = 0;
-		p = term->utf8_buffer;
-		GET_UTF_8(p, c);
-		if (!c) return 0;
-		ev->x = c;
-		direct:
+		    ) {
+			size_t l;
+			unsigned char *p;
+			unsigned c;
+			if (ev->x <= 0 || ev->x >= 0x100) goto direct;
+			if ((term->utf8_paste_mode ^ ev->y) & KBD_PASTE) {
+				term->utf8_paste_mode = ev->y & KBD_PASTE;
+				term->utf8_buffer[0] = 0;
+			}
+			if ((l = strlen(cast_const_char term->utf8_buffer)) >= sizeof(term->utf8_buffer) - 1 || ev->x < 0x80 || ev->x >= 0xc0)
+				term->utf8_buffer[0] = 0, l = 0;
+			term->utf8_buffer[l] = (unsigned char)ev->x;
+			term->utf8_buffer[l + 1] = 0;
+			p = term->utf8_buffer;
+			GET_UTF_8(p, c);
+			if (!c) return 0;
+			ev->x = c;
+		}
+direct:
 		term->utf8_buffer[0] = 0;
 	}
 #endif
@@ -871,14 +877,14 @@ static void in_term(void *term_)
 		ev->y -= term->top_margin;
 	}
 	if (ev->ev == EV_KBD || ev->ev == EV_MOUSE) {
-		if (ev->ev == EV_KBD && upcase(ev->x) == 'L' && ev->y & KBD_CTRL) {
+		if (ev->ev == EV_KBD && upcase(ev->x) == 'L' && !(ev->y & KBD_PASTE) && ev->y & KBD_CTRL) {
 			ev->ev = EV_REDRAW;
 			ev->x = term->x;
 			ev->y = term->y;
 			goto send_redraw;
 		}
 		if (!list_empty(term->windows)) {
-			if (ev->ev == EV_KBD && ev->x == KBD_CTRL_C) {
+			if (ev->ev == EV_KBD && ev->x == KBD_CTRL_C && !(ev->y & KBD_PASTE)) {
 				struct window *prev = list_struct(term->windows.prev, struct window);
 				prev->handler(prev, ev, 0);
 			} else {
@@ -1414,15 +1420,18 @@ void exec_on_terminal(struct terminal *term, unsigned char *path, unsigned char 
 		} else {
 			int blockh;
 			unsigned char *param;
+			int paraml;
 			if (is_blocked() && fg) {
 				if (*delet)
 					EINTRLOOP(rs, unlink(cast_const_char delet));
 				return;
 			}
-			param = mem_alloc(strlen(cast_const_char path) + strlen(cast_const_char delet) + 3);
-			param[0] = fg;
-			strcpy(cast_char(param + 1), cast_const_char path);
-			strcpy(cast_char(param + 1 + strlen(cast_const_char path) + 1), cast_const_char delet);
+			param = init_str();
+			paraml = 0;
+			add_chr_to_str(&param, &paraml, fg);
+			add_to_str(&param, &paraml, path);
+			add_chr_to_str(&param, &paraml, 0);
+			add_to_str(&param, &paraml, delet);
 			if (fg == 1) {
 				if (!F) block_itrm(term->fdin);
 #ifdef G
@@ -1435,7 +1444,7 @@ void exec_on_terminal(struct terminal *term, unsigned char *path, unsigned char 
 #endif
 			}
 			heap_trim();
-			if ((blockh = start_thread(exec_thread, param, (int)strlen(cast_const_char path) + (int)strlen(cast_const_char delet) + 3, *delet != 0)) == -1) {
+			if ((blockh = start_thread(exec_thread, param, paraml + 1, *delet != 0)) == -1) {
 				if (fg == 1) {
 					if (!F) unblock_itrm(term->fdin);
 #ifdef G
@@ -1465,12 +1474,15 @@ void exec_on_terminal(struct terminal *term, unsigned char *path, unsigned char 
 		}
 	} else {
 		unsigned char *data;
-		data = mem_alloc(strlen(cast_const_char path) + strlen(cast_const_char delet) + 4);
-		data[0] = 0;
-		data[1] = fg;
-		strcpy(cast_char(data + 2), cast_const_char path);
-		strcpy(cast_char(data + 3 + strlen(cast_const_char path)), cast_const_char delet);
-		hard_write(term->fdout, data, (int)strlen(cast_const_char path) + (int)strlen(cast_const_char delet) + 4);
+		int datal;
+		data = init_str();
+		datal = 0;
+		add_chr_to_str(&data, &datal, 0);
+		add_chr_to_str(&data, &datal, fg);
+		add_to_str(&data, &datal, path);
+		add_chr_to_str(&data, &datal, 0);
+		add_to_str(&data, &datal, delet);
+		hard_write(term->fdout, data, datal + 1);
 		mem_free(data);
 	}
 }
@@ -1478,10 +1490,12 @@ void exec_on_terminal(struct terminal *term, unsigned char *path, unsigned char 
 void do_terminal_function(struct terminal *term, unsigned char code, unsigned char *data)
 {
 	unsigned char *x_data;
+	int x_datal;
 	NO_GFX;
-	x_data = mem_alloc(strlen(cast_const_char data) + 2);
-	x_data[0] = code;
-	strcpy(cast_char(x_data + 1), cast_const_char data);
+	x_data = init_str();
+	x_datal = 0;
+	add_chr_to_str(&x_data, &x_datal, 0);
+	add_to_str(&x_data, &x_datal, data);
 	exec_on_terminal(term, NULL, x_data, 0);
 	mem_free(x_data);
 }

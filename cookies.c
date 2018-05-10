@@ -121,6 +121,7 @@ static void accept_cookie(struct cookie *c)
 	struct list_head *lcd;
 	struct cookie *d;
 	struct list_head *ld;
+	size_t sl;
 	foreach(struct cookie, d, ld, all_cookies) if (!casestrcmp(d->name, c->name) && !casestrcmp(d->domain, c->domain)) {
 		ld = ld->prev;
 		del_from_list(d);
@@ -132,7 +133,9 @@ static void accept_cookie(struct cookie *c)
 	}
 	add_to_list(all_cookies, c);
 	foreach(struct c_domain, cd, lcd, c_domains) if (!casestrcmp(cd->domain, c->domain)) return;
-	cd = mem_alloc(sizeof(struct c_domain) + strlen(cast_const_char c->domain));
+	sl = strlen(cast_const_char c->domain);
+	if (sl > MAXINT - sizeof(struct c_domain)) overalloc();
+	cd = mem_alloc(sizeof(struct c_domain) + sl);
 	strcpy(cast_char cd->domain, cast_const_char c->domain);
 	add_to_list(c_domains, cd);
 }

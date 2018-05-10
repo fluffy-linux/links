@@ -228,7 +228,6 @@ static void http_send_header(struct connection *c)
 	info->https_forward = !c->ssl && proxy && host && !casecmp(host, cast_uchar "https://", 8);
 	if (c->ssl) proxy = 0;
 #endif
-	info->send_close = info->https_forward || http10 || (post && http_options.bug_post_no_keepalive);
 	hdr = init_str();
 	if (!host) {
 		http_bad_url:
@@ -246,6 +245,7 @@ static void http_send_header(struct connection *c)
 		post = cast_uchar strchr(cast_const_char host, POST_CHAR);
 		if (post) post++;
 	}
+	info->send_close = info->https_forward || http10 || (post && http_options.bug_post_no_keepalive);
 #ifdef HAVE_SSL
 	if (info->https_forward) {
 		add_to_str(&hdr, &l, cast_uchar "CONNECT ");
@@ -916,8 +916,7 @@ static void http_got_header(struct connection *c, struct read_buffer *rb)
 		return;
 	}
 	if (a != -2) {
-		head = mem_alloc(a + 1);
-		memcpy(head, rb->data, a); head[a] = 0;
+		head = memacpy(rb->data, a);
 		kill_buffer_data(rb, a);
 	} else {
 		head = stracpy(cast_uchar "HTTP/0.9 200 OK\r\nContent-Type: text/html\r\n\r\n");

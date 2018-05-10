@@ -341,6 +341,9 @@
 /* Define if you have the raise function.  */
 #undef HAVE_RAISE
 
+/* Define if you have the regcomp function.  */
+#undef HAVE_REGCOMP
+
 /* Define if you have the resume_thread function.  */
 #undef HAVE_RESUME_THREAD
 
@@ -404,8 +407,14 @@
 /* Define if you have the strlen function.  */
 #undef HAVE_STRLEN
 
+/* Define if you have the strmode function.  */
+#undef HAVE_STRMODE
+
 /* Define if you have the strncmp function.  */
 #undef HAVE_STRNCMP
+
+/* Define if you have the strncpy function.  */
+#undef HAVE_STRNCPY
 
 /* Define if you have the strptime function.  */
 #undef HAVE_STRPTIME
@@ -496,6 +505,9 @@
 
 /* Define if you have the <brotli/decode.h> header file.  */
 #undef HAVE_BROTLI_DECODE_H
+
+/* Define if you have the <bsd/string.h> header file.  */
+#undef HAVE_BSD_STRING_H
 
 /* Define if you have the <bzlib.h> header file.  */
 #undef HAVE_BZLIB_H
@@ -623,6 +635,9 @@
 /* Define if you have the <openssl/x509v3.h> header file.  */
 #undef HAVE_OPENSSL_X509V3_H
 
+/* Define if you have the <pcre.h> header file.  */
+#undef HAVE_PCRE_H
+
 /* Define if you have the <png.h> header file.  */
 #undef HAVE_PNG_H
 
@@ -634,6 +649,9 @@
 
 /* Define if you have the <pwd.h> header file.  */
 #undef HAVE_PWD_H
+
+/* Define if you have the <regex.h> header file.  */
+#undef HAVE_REGEX_H
 
 /* Define if you have the <search.h> header file.  */
 #undef HAVE_SEARCH_H
@@ -740,6 +758,9 @@
 /* Define if you have the brotlidec library (-lbrotlidec).  */
 #undef HAVE_LIBBROTLIDEC
 
+/* Define if you have the bsd library (-lbsd).  */
+#undef HAVE_LIBBSD
+
 /* Define if you have the bz2 library (-lbz2).  */
 #undef HAVE_LIBBZ2
 
@@ -781,6 +802,9 @@
 
 /* Define if you have the nsl library (-lnsl).  */
 #undef HAVE_LIBNSL
+
+/* Define if you have the pcre library (-lpcre).  */
+#undef HAVE_LIBPCRE
 
 /* Define if you have the png library (-lpng).  */
 #undef HAVE_LIBPNG
@@ -875,6 +899,9 @@
 
 /* */
 #undef HAVE_STRCPY
+
+/* */
+#undef HAVE_STRNCPY
 
 /* */
 #undef HAVE_STRCHR
