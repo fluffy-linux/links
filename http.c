@@ -392,6 +392,7 @@ static void add_user_agent(unsigned char **hdr, int *l, unsigned char *url)
 		 * Google started to return css-styled page for searches.
 		 * It returns non-css page if the user agent begins with Lynx.
 		 */
+#if 0
 		if (url &&
 			(casestrstr(url, cast_uchar "/www.google.") ||
 			 casestrstr(url, cast_uchar "/google.")) &&
@@ -402,6 +403,7 @@ static void add_user_agent(unsigned char **hdr, int *l, unsigned char *url)
 			!strstr(cast_const_char url, "&tbm=isch")
 			)
 				add_to_str(hdr, l, cast_uchar("Lynx/"));
+#endif
 
 		add_to_str(hdr, l, cast_uchar("Links (" VERSION_STRING "; "));
 		add_to_str(hdr, l, system_name);

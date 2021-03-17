@@ -913,11 +913,11 @@
 #define PACKAGE "links"
 
 /* Version number of package */
-#define VERSION "2.21"
+#define VERSION "2.22"
 
 
 /* */
-#define VERSION "2.21"
+#define VERSION "2.22"
 
 /* */
 /* #undef HAVE_OPENMP */

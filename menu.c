@@ -985,71 +985,95 @@ static void terminal_options_ok(void *p)
 	cls_redraw_all_terminals();
 }
 
-static unsigned char * const td_labels[] = { TEXT_(T_NO_FRAMES), TEXT_(T_VT_100_FRAMES), TEXT_(T_LINUX_OR_OS2_FRAMES), TEXT_(T_KOI8R_FRAMES), TEXT_(T_FREEBSD_FRAMES), TEXT_(T_USE_11M), TEXT_(T_RESTRICT_FRAMES_IN_CP850_852), TEXT_(T_BLOCK_CURSOR), TEXT_(T_COLOR), TEXT_(T_BRAILLE_TERMINAL), NULL };
+static unsigned char * const td_labels[] = {
+	TEXT_(T_NO_FRAMES),
+	TEXT_(T_VT_100_FRAMES),
+	TEXT_(T_LINUX_OR_OS2_FRAMES),
+	TEXT_(T_KOI8R_FRAMES),
+	TEXT_(T_FREEBSD_FRAMES),
+#ifdef ENABLE_UTF8
+	TEXT_(T_UTF8_FRAMES),
+#endif
+	TEXT_(T_USE_11M),
+	TEXT_(T_RESTRICT_FRAMES_IN_CP850_852),
+	TEXT_(T_BLOCK_CURSOR),
+	TEXT_(T_COLOR),
+	TEXT_(T_BRAILLE_TERMINAL),
+	NULL
+};
 
 static void terminal_options(struct terminal *term, void *xxx, void *ses_)
 {
+	int a;
 	struct dialog *d;
 	struct term_spec *ts = new_term_spec(term->term);
-	d = mem_calloc(sizeof(struct dialog) + 12 * sizeof(struct dialog_item));
+	d = mem_calloc(sizeof(struct dialog) + 13 * sizeof(struct dialog_item));
 	d->title = TEXT_(T_TERMINAL_OPTIONS);
 	d->fn = checkbox_list_fn;
 	d->udata = (void *)td_labels;
 	d->refresh = terminal_options_ok;
-	d->items[0].type = D_CHECKBOX;
-	d->items[0].gid = 1;
-	d->items[0].gnum = TERM_DUMB;
-	d->items[0].dlen = sizeof(int);
-	d->items[0].data = (void *)&ts->mode;
-	d->items[1].type = D_CHECKBOX;
-	d->items[1].gid = 1;
-	d->items[1].gnum = TERM_VT100;
-	d->items[1].dlen = sizeof(int);
-	d->items[1].data = (void *)&ts->mode;
-	d->items[2].type = D_CHECKBOX;
-	d->items[2].gid = 1;
-	d->items[2].gnum = TERM_LINUX;
-	d->items[2].dlen = sizeof(int);
-	d->items[2].data = (void *)&ts->mode;
-	d->items[3].type = D_CHECKBOX;
-	d->items[3].gid = 1;
-	d->items[3].gnum = TERM_KOI8;
-	d->items[3].dlen = sizeof(int);
-	d->items[3].data = (void *)&ts->mode;
-	d->items[4].type = D_CHECKBOX;
-	d->items[4].gid = 1;
-	d->items[4].gnum = TERM_FREEBSD;
-	d->items[4].dlen = sizeof(int);
-	d->items[4].data = (void *)&ts->mode;
-	d->items[5].type = D_CHECKBOX;
-	d->items[5].gid = 0;
-	d->items[5].dlen = sizeof(int);
-	d->items[5].data = (void *)&ts->m11_hack;
-	d->items[6].type = D_CHECKBOX;
-	d->items[6].gid = 0;
-	d->items[6].dlen = sizeof(int);
-	d->items[6].data = (void *)&ts->restrict_852;
-	d->items[7].type = D_CHECKBOX;
-	d->items[7].gid = 0;
-	d->items[7].dlen = sizeof(int);
-	d->items[7].data = (void *)&ts->block_cursor;
-	d->items[8].type = D_CHECKBOX;
-	d->items[8].gid = 0;
-	d->items[8].dlen = sizeof(int);
-	d->items[8].data = (void *)&ts->col;
-	d->items[9].type = D_CHECKBOX;
-	d->items[9].gid = 0;
-	d->items[9].dlen = sizeof(int);
-	d->items[9].data = (void *)&ts->braille;
-	d->items[10].type = D_BUTTON;
-	d->items[10].gid = B_ENTER;
-	d->items[10].fn = ok_dialog;
-	d->items[10].text = TEXT_(T_OK);
-	d->items[11].type = D_BUTTON;
-	d->items[11].gid = B_ESC;
-	d->items[11].fn = cancel_dialog;
-	d->items[11].text = TEXT_(T_CANCEL);
-	d->items[12].type = D_END;
+	a = 0;
+	d->items[a].type = D_CHECKBOX;
+	d->items[a].gid = 1;
+	d->items[a].gnum = TERM_DUMB;
+	d->items[a].dlen = sizeof(int);
+	d->items[a++].data = (void *)&ts->mode;
+	d->items[a].type = D_CHECKBOX;
+	d->items[a].gid = 1;
+	d->items[a].gnum = TERM_VT100;
+	d->items[a].dlen = sizeof(int);
+	d->items[a++].data = (void *)&ts->mode;
+	d->items[a].type = D_CHECKBOX;
+	d->items[a].gid = 1;
+	d->items[a].gnum = TERM_LINUX;
+	d->items[a].dlen = sizeof(int);
+	d->items[a++].data = (void *)&ts->mode;
+	d->items[a].type = D_CHECKBOX;
+	d->items[a].gid = 1;
+	d->items[a].gnum = TERM_KOI8;
+	d->items[a].dlen = sizeof(int);
+	d->items[a++].data = (void *)&ts->mode;
+	d->items[a].type = D_CHECKBOX;
+	d->items[a].gid = 1;
+	d->items[a].gnum = TERM_FREEBSD;
+	d->items[a].dlen = sizeof(int);
+	d->items[a++].data = (void *)&ts->mode;
+#ifdef ENABLE_UTF8
+	d->items[a].type = D_CHECKBOX;
+	d->items[a].gid = 1;
+	d->items[a].gnum = TERM_UTF8;
+	d->items[a].dlen = sizeof(int);
+	d->items[a++].data = (void *)&ts->mode;
+#endif
+	d->items[a].type = D_CHECKBOX;
+	d->items[a].gid = 0;
+	d->items[a].dlen = sizeof(int);
+	d->items[a++].data = (void *)&ts->m11_hack;
+	d->items[a].type = D_CHECKBOX;
+	d->items[a].gid = 0;
+	d->items[a].dlen = sizeof(int);
+	d->items[a++].data = (void *)&ts->restrict_852;
+	d->items[a].type = D_CHECKBOX;
+	d->items[a].gid = 0;
+	d->items[a].dlen = sizeof(int);
+	d->items[a++].data = (void *)&ts->block_cursor;
+	d->items[a].type = D_CHECKBOX;
+	d->items[a].gid = 0;
+	d->items[a].dlen = sizeof(int);
+	d->items[a++].data = (void *)&ts->col;
+	d->items[a].type = D_CHECKBOX;
+	d->items[a].gid = 0;
+	d->items[a].dlen = sizeof(int);
+	d->items[a++].data = (void *)&ts->braille;
+	d->items[a].type = D_BUTTON;
+	d->items[a].gid = B_ENTER;
+	d->items[a].fn = ok_dialog;
+	d->items[a++].text = TEXT_(T_OK);
+	d->items[a].type = D_BUTTON;
+	d->items[a].gid = B_ESC;
+	d->items[a].fn = cancel_dialog;
+	d->items[a++].text = TEXT_(T_CANCEL);
+	d->items[a].type = D_END;
 	do_dialog(term, d, getml(d, NULL));
 }
 

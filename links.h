@@ -32,9 +32,9 @@
 
 #include "com-defs.h"
 
-#define LINKS_COPYRIGHT "(C) 1999 - 2020 Mikulas Patocka\n(C) 2000 - 2020 Petr Kulhavy, Karel Kulhavy, Martin Pergel"
-#define LINKS_COPYRIGHT_8859_1 "(C) 1999 - 2020 Mikul\341s Patocka\n(C) 2000 - 2020 Petr Kulhav\375, Karel Kulhav\375, Martin Pergel"
-#define LINKS_COPYRIGHT_8859_2 "(C) 1999 - 2020 Mikul\341\271 Pato\350ka\n(C) 2000 - 2020 Petr Kulhav\375, Karel Kulhav\375, Martin Pergel"
+#define LINKS_COPYRIGHT "(C) 1999 - 2021 Mikulas Patocka\n(C) 2000 - 2021 Petr Kulhavy, Karel Kulhavy, Martin Pergel"
+#define LINKS_COPYRIGHT_8859_1 "(C) 1999 - 2021 Mikul\341s Patocka\n(C) 2000 - 2021 Petr Kulhav\375, Karel Kulhav\375, Martin Pergel"
+#define LINKS_COPYRIGHT_8859_2 "(C) 1999 - 2021 Mikul\341\271 Pato\350ka\n(C) 2000 - 2021 Petr Kulhav\375, Karel Kulhav\375, Martin Pergel"
 
 #if defined(__GNUC__) && defined(__GNUC_MINOR__)
 #if ((__GNUC__ >= 5 || (__GNUC__ == 4 && __GNUC_MINOR__ >= 4))) && \
@@ -1076,6 +1076,9 @@ static inline void test_detach_console(void)
 int os_default_language(void);
 int os_default_charset(void);
 
+void save_terminal(void);
+void restore_terminal(void);
+
 #ifdef WIN
 #define OS_REPORT_ERROR_BUFFER	8192
 #else
@@ -1794,9 +1797,11 @@ struct itrm;
 extern unsigned char init_seq[];
 extern unsigned char init_seq_x_mouse[];
 extern unsigned char init_seq_tw_mouse[];
+extern unsigned char init_set_xterm[];
 extern unsigned char term_seq[];
 extern unsigned char term_seq_x_mouse[];
 extern unsigned char term_seq_tw_mouse[];
+extern unsigned char term_seq_xterm[];
 
 #if defined(GRDRV_SVGALIB) || defined(GRDRV_FB) || defined(GRDRV_GRX)
 #define GRDRV_VIRTUAL_DEVICES
@@ -2485,6 +2490,7 @@ struct term_spec {
 #define TERM_LINUX	2
 #define TERM_KOI8	3
 #define TERM_FREEBSD	4
+#define TERM_UTF8	5
 
 #define ATTR_FRAME	0x80
 

@@ -1221,7 +1221,7 @@ static unsigned char *term_rd(struct option *o, unsigned char *c)
 	ts = new_term_spec(w);
 	mem_free(w);
 	if (!(w = get_token(&c))) goto err;
-	if (strlen(cast_const_char w) != 1 || w[0] < '0' || w[0] > '4') goto err_f;
+	if (strlen(cast_const_char w) != 1 || w[0] < '0' || w[0] > '5') goto err_f;
 	ts->mode = w[0] - '0';
 	mem_free(w);
 	if (!(w = get_token(&c))) goto err;
