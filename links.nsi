@@ -245,7 +245,7 @@ IfErrors startMenuDeleteLoopDone
 StrCmp $MUI_TEMP $SMPROGRAMS startMenuDeleteLoopDone startMenuDeleteLoop
 startMenuDeleteLoopDone:
 
-DeleteRegKey /ifempty HKCU "Software\Links"
+DeleteRegKey HKCU "Software\Links"
 DeleteRegKey HKLM "Software\Microsoft\Windows\CurrentVersion\Uninstall\Links32"
 
 SectionEnd

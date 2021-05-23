@@ -472,6 +472,14 @@ void ignore_signals(void)
 #endif
 }
 
+time_t get_absolute_seconds(void)
+{
+	time_t t;
+	errno = 0;
+	EINTRLOOPX(t, time(NULL), (time_t)-1);
+	return t;
+}
+
 uttime get_absolute_time(void)
 {
 	struct timeval tv;
