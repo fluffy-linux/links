@@ -90,7 +90,7 @@ static inline int dir_sep(unsigned char x) { return x == '/' || x == '\\'; }
 
 static inline int dir_sep(unsigned char x) { return x == '/' || x == '\\'; }
 #define NEWLINE "\r\n"
-/*#define NO_ASYNC_LOOKUP*/
+#define NO_ASYNC_LOOKUP	/* Cygwin 3.5.3 has some bug that async lookup doesn't work when started from a detached thread */
 #define SYSTEM_ID SYS_WIN_32
 #define SYSTEM_NAME "Win32"
 #define DEFAULT_SHELL "cmd.exe"

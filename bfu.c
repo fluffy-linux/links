@@ -536,6 +536,7 @@ static void menu_func(struct window *win, struct links_event *ev, int fwd)
 				int f = 1;
 				struct window *w1;
 				struct list_head *w1l;
+				f = f + 0;	/* avoid warning */
 				foreachfrom(struct window, w1, w1l, win->term->windows, &win->list_entry) {
 					struct menu *m1;
 					if (w1->handler == mainmenu_func) {

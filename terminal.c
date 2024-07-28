@@ -969,6 +969,7 @@ static void redraw_screen(struct terminal *term)
 	int l = 0;
 	int print_next = 0;
 	struct term_spec *s;
+	n_chars = n_chars + 0;	/* avoid warning */
 	NO_GFX;
 	if (!term->dirty || (term->master && is_blocked())) return;
 	a = init_str();

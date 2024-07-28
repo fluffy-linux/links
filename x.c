@@ -217,12 +217,14 @@ static GC x_normal_gc = 0, x_copy_gc = 0, x_drawbitmap_gc = 0, x_scroll_gc = 0;
 static long x_normal_gc_color;
 static struct rect x_scroll_gc_rect;
 static Colormap x_default_colormap, x_colormap;
-static Atom x_delete_window_atom, x_wm_protocols_atom, x_sel_atom, x_targets_atom, x_utf8_string_atom;
+static Atom x_delete_window_atom, x_wm_protocols_atom, x_sel_atom, x_targets_atom, x_utf8_string_atom, x__net_supporting_wm_check, x__net_wm_name;
 static Pixmap x_icon = 0;
 
 #ifdef X_INPUT_METHOD
 static XIM xim = NULL;
 #endif
+
+static int prefer_utf8_window_title;
 
 extern struct graphics_driver x_driver;
 
@@ -1526,6 +1528,49 @@ static void x_process_events(void *data)
 #endif
 }
 
+static unsigned_char_p x_get_property_string(Window w, Atom prop, Atom type, Bool del)
+{
+	unsigned_char_p buffer;
+	unsigned long pty_size, pty_items;
+	int pty_format, ret;
+	Atom pty_type;
+
+	/* Get size and type of property */
+	ret = XGetWindowProperty(
+		x_display,
+		w,
+		prop,
+		0,
+		0,
+		False,
+		AnyPropertyType,
+		&pty_type,
+		&pty_format,
+		&pty_items,
+		&pty_size,
+		&buffer);
+	/*debug("1: %d %d %d %ld %ld %p", ret, pty_type, pty_format, pty_items, pty_size, buffer);*/
+	if (ret != Success || !buffer) return NULL;
+	XFree(buffer);
+
+	ret = XGetWindowProperty(
+		x_display,
+		w,
+		prop,
+		0,
+		(long)pty_size,
+		del,
+		AnyPropertyType,
+		&pty_type,
+		&pty_format,
+		&pty_items,
+		&pty_size,
+		&buffer
+	);
+	/*debug("2: %d %d %d %ld %ld %p", ret, pty_type, pty_format, pty_items, pty_size, buffer);*/
+	if (ret != Success || !buffer) return NULL;
+	return buffer;
+}
 
 static void x_after_fork(void)
 {
@@ -1809,14 +1854,39 @@ visual_found:
 	gcv.fill_style = FillSolid;
 	gcv.background = x_black_pixel;
 
-	x_delete_window_atom = XInternAtom(x_display,"WM_DELETE_WINDOW", False);
-	x_wm_protocols_atom = XInternAtom(x_display,"WM_PROTOCOLS", False);
+	x_delete_window_atom = XInternAtom(x_display, "WM_DELETE_WINDOW", False);
+	x_wm_protocols_atom = XInternAtom(x_display, "WM_PROTOCOLS", False);
 	x_sel_atom = XInternAtom(x_display, "SEL_PROP", False);
 	x_targets_atom = XInternAtom(x_display, "TARGETS", False);
 	x_utf8_string_atom = XInternAtom(x_display, "UTF8_STRING", False);
+	x__net_supporting_wm_check = XInternAtom(x_display, "_NET_SUPPORTING_WM_CHECK", False);
+	x__net_wm_name = XInternAtom(x_display, "_NET_WM_NAME", False);
 
 	if (x_have_palette) win_attr.colormap = x_colormap;
 	else win_attr.colormap = x_default_colormap;
+
+	prefer_utf8_window_title = 0;
+#if defined(HAVE_XSUPPORTSLOCALE) && defined(HAVE_XMBTEXTLISTTOTEXTPROPERTY) && X_HAVE_UTF8_STRING
+	{
+		unsigned_char_p buffer;
+		Window win;
+		buffer = x_get_property_string(x_root_window, x__net_supporting_wm_check, XA_WINDOW, False);
+		if (!buffer)
+			goto skip_wm_name;
+		win = *(Window *)buffer;
+		XFree(buffer);
+		x_prepare_for_failure(X_GetProperty);
+		buffer = x_get_property_string(win, x__net_wm_name, AnyPropertyType, False);
+		if (x_test_for_failure())
+			goto skip_wm_name;
+		if (!buffer)
+			goto skip_wm_name;
+		if (!strcasecmp(cast_const_char buffer, "kwin"))
+			prefer_utf8_window_title = 1;
+		XFree(buffer);
+	}
+skip_wm_name:
+#endif
 
 	fake_window = XCreateWindow(
 		x_display,
@@ -2751,7 +2821,7 @@ retry_encode_ascii:
 	if (XSupportsLocale()) {
 		ret = XmbTextListToTextProperty(x_display, &xx_str, 1, XStdICCTextStyle, &windowName);
 #ifdef X_HAVE_UTF8_STRING
-		if (ret > 0) {
+		if (ret > 0 || (!ret && prefer_utf8_window_title)) {
 			XFree(windowName.value);
 			ret = XmbTextListToTextProperty(x_display, &xx_str, 1, XUTF8StringStyle, &windowName);
 			if (ret < 0) {
@@ -2916,48 +2986,13 @@ static unsigned char *x_get_clipboard_text(void)
 	}
 	if (event.xselection.property) {
 		unsigned_char_p buffer;
-		unsigned long pty_size, pty_items;
-		int pty_format, ret;
-		Atom pty_type;
 
 		if (event.xselection.target != type_atom) goto no_new_sel;
 		if (event.xselection.property != x_sel_atom) goto no_new_sel;
 
-
-		/* Get size and type of property */
-		ret = XGetWindowProperty(
-			x_display,
-			fake_window,
-			event.xselection.property,
-			0,
-			0,
-			False,
-			AnyPropertyType,
-			&pty_type,
-			&pty_format,
-			&pty_items,
-			&pty_size,
-			&buffer);
-		if (ret != Success) goto no_new_sel;
-		XFree(buffer);
-
-		ret = XGetWindowProperty(
-			x_display,
-			fake_window,
-			event.xselection.property,
-			0,
-			(long)pty_size,
-			True,
-			AnyPropertyType,
-			&pty_type,
-			&pty_format,
-			&pty_items,
-			&pty_size,
-			&buffer
-		);
-		if (ret != Success) goto no_new_sel;
-
-		pty_size = (pty_format>>3) * pty_items;
+		buffer = x_get_property_string(fake_window, event.xselection.property, True, AnyPropertyType);
+		if (!buffer)
+			goto no_new_sel;
 
 		x_clear_clipboard();
 		if (type_atom == x_utf8_string_atom) {

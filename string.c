@@ -85,7 +85,7 @@ void add_bytes_to_str(unsigned char **s, int *l, unsigned char *a, size_t ll)
 	(defined(__ARM_ARCH) && __ARM_ARCH < 5) ||			\
 	(defined(__sparc__) && (!defined(__VIS__) || __VIS__ < 0x300)) ||\
 	defined(__hppa) ||						\
-	defined(__riscv) ||						\
+	(defined(__riscv) && !defined(__riscv_zbb)) ||			\
 	defined(__sh__))
 		if (!(sizeof(unsigned) & (sizeof(unsigned) - 1))) {
 			new_length = 2U << ((sizeof(unsigned) * 8 - 1)

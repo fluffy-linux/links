@@ -773,7 +773,7 @@ fi
 
 PACKAGE=links
 
-VERSION=2.29
+VERSION=2.30
 
 if test "`cd $srcdir && pwd`" != "`pwd`" && test -f $srcdir/config.status; then
   { echo "configure: error: source directory already configured; run "make distclean" there first" 1>&2; exit 1; }
@@ -1001,7 +1001,7 @@ cat > conftest.$ac_ext << EOF
 #line 1004 "configure"
 #include "confdefs.h"
 
-main(){return(0);}
+int main(){return(0);}
 EOF
 if { (eval echo configure:1009: \"$ac_link\") 1>&5; (eval $ac_link) 2>&5; } && test -s conftest${ac_exeext}; then
   ac_cv_prog_cc_works=yes
@@ -1260,6 +1260,7 @@ else
 #line 1263 "configure"
 #include "confdefs.h"
 #include <ctype.h>
+#include <stdlib.h>
 #define ISLOWER(c) ('a' <= (c) && (c) <= 'z')
 #define TOUPPER(c) (ISLOWER(c) ? 'A' + ((c) - 'a') : (c))
 #define XOR(e, f) (((e) && !(f)) || (!(e) && (f)))
@@ -2054,7 +2055,7 @@ for ac_kw in inline __inline__ __inline; do
 #include "confdefs.h"
 
 int main() {
-} $ac_kw foo() {
+} $ac_kw int foo() {
 ; return 0; }
 EOF
 if { (eval echo configure:2063: \"$ac_compile\") 1>&5; (eval $ac_compile) 2>&5; }; then
@@ -2320,8 +2321,9 @@ else
 #line 2323 "configure"
 #include "confdefs.h"
 #include <stdio.h>
+#include <stdlib.h>
 #include <sys/types.h>
-main()
+int main()
 {
   FILE *f=fopen("conftestval", "w");
   if (!f) exit(1);
@@ -2360,8 +2362,9 @@ else
 #line 2363 "configure"
 #include "confdefs.h"
 #include <stdio.h>
+#include <stdlib.h>
 #include <sys/types.h>
-main()
+int main()
 {
   FILE *f=fopen("conftestval", "w");
   if (!f) exit(1);
@@ -2400,8 +2403,9 @@ else
 #line 2403 "configure"
 #include "confdefs.h"
 #include <stdio.h>
+#include <stdlib.h>
 #include <sys/types.h>
-main()
+int main()
 {
   FILE *f=fopen("conftestval", "w");
   if (!f) exit(1);
@@ -2441,8 +2445,9 @@ else
 #line 2444 "configure"
 #include "confdefs.h"
 #include <stdio.h>
+#include <stdlib.h>
 #include <sys/types.h>
-main()
+int main()
 {
   FILE *f=fopen("conftestval", "w");
   if (!f) exit(1);
@@ -6435,7 +6440,7 @@ cat > conftest.$ac_ext <<EOF
 #include "confdefs.h"
 
 int main() {
-main()
+int main()
 ; return 0; }
 EOF
 if { (eval echo configure:6444: \"$ac_link\") 1>&5; (eval $ac_link) 2>&5; } && test -s conftest${ac_exeext}; then
@@ -7216,6 +7221,7 @@ echo "configure:7215: checking for OpenSSL" >&5
 #line 7219 "configure"
 #include "confdefs.h"
 #include <stdio.h>
+#include <stdlib.h>
 #include <openssl/ssl.h>
 int main() {
 SSL_CTX_new((void *)0)
@@ -7254,6 +7260,7 @@ echo "configure:7243: checking for OpenSSL" >&5
 #line 7257 "configure"
 #include "confdefs.h"
 #include <stdio.h>
+#include <stdlib.h>
 #include <openssl/ssl.h>
 int main() {
 SSL_CTX_new((void *)0)
@@ -8934,7 +8941,7 @@ if test "$ac_x_libraries" = NO; then
   # Check for the libraries.
 
   test -z "$x_direct_test_library" && x_direct_test_library=Xt
-  test -z "$x_direct_test_function" && x_direct_test_function=XtMalloc
+  test -z "$x_direct_test_function" && x_direct_test_function='int XtMalloc'
 
   # See if we find them without any special options.
   # Don't add to $LIBS permanently.
@@ -9759,7 +9766,7 @@ cat > conftest.$ac_ext <<EOF
 #include "confdefs.h"
 
 int main() {
-main()
+int main()
 ; return 0; }
 EOF
 if { (eval echo configure:9760: \"$ac_link\") 1>&5; (eval $ac_link) 2>&5; } && test -s conftest${ac_exeext}; then
@@ -9802,7 +9809,7 @@ cat > conftest.$ac_ext <<EOF
 #include "confdefs.h"
 
 int main() {
-main()
+int main()
 ; return 0; }
 EOF
 if { (eval echo configure:9803: \"$ac_link\") 1>&5; (eval $ac_link) 2>&5; } && test -s conftest${ac_exeext}; then
@@ -9846,7 +9853,7 @@ cat > conftest.$ac_ext <<EOF
 #include "confdefs.h"
 
 int main() {
-main()
+int main()
 ; return 0; }
 EOF
 if { (eval echo configure:9847: \"$ac_link\") 1>&5; (eval $ac_link) 2>&5; } && test -s conftest${ac_exeext}; then
@@ -10095,7 +10102,7 @@ cat > conftest.$ac_ext <<EOF
 #include "confdefs.h"
 
 int main() {
-main()
+int main()
 ; return 0; }
 EOF
 if { (eval echo configure:10096: \"$ac_link\") 1>&5; (eval $ac_link) 2>&5; } && test -s conftest${ac_exeext}; then
@@ -10138,7 +10145,7 @@ cat > conftest.$ac_ext <<EOF
 #include "confdefs.h"
 
 int main() {
-main()
+int main()
 ; return 0; }
 EOF
 if { (eval echo configure:10139: \"$ac_link\") 1>&5; (eval $ac_link) 2>&5; } && test -s conftest${ac_exeext}; then

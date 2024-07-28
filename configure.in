@@ -5,7 +5,7 @@
 
 AC_INIT(main.c)
 
-AM_INIT_AUTOMAKE(links, 2.29)
+AM_INIT_AUTOMAKE(links, 2.30)
 
 ACLOCAL="./missing aclocal"
 AUTOCONF="./missing autoconf"

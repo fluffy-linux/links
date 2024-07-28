@@ -1,3 +1,17 @@
+=== RELEASE 2.30 ===
+
+Sat Jul 27 18:41:39 CEST 2024 mikulas:
+
+	Disable asynchronous DNS on Windows because of some Cygwin bug
+
+Sun Jul 21 19:58:03 CEST 2024 mikulas:
+
+	Fix the configure script to work with GCC 14
+
+Sun Jul 21 17:22:30 CEST 2024 mikulas:
+
+	Fix window title on kwin
+
 === RELEASE 2.29 ===
 
 Thu Mar  9 19:51:20 CET 2023 Florian Weimer <fweimer@redhat.com>:

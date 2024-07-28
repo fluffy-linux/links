@@ -123,10 +123,14 @@ LC_ALL=
 .
 /DELETE1/-1,/DELETE1/d
 /DELETE2/-1,/DELETE2/d
+,s/^main/int main/
+,s/XtMalloc/'int XtMalloc'/
+,s/foo()/int foo()/
 w
 q
 EOS
-
+		sed -i '/^#include <stdio.h>/a#include <stdlib.h>' configure
+		sed -i '/^#include <ctype.h>/a#include <stdlib.h>' configure
 	else
 		exit
 	fi
