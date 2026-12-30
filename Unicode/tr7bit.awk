@@ -1,4 +1,4 @@
-#!/bin/awk -f
+#!/sw/gawk/bin/awk -f
 function hex2dec(xx) {
 	nn = 0;
 	while (xx != "") {

@@ -1,4 +1,4 @@
-#!/bin/sh
+#!/sw/bash/bin/sh
 LANG=en_US
 export LANG
 LC_ALL=C

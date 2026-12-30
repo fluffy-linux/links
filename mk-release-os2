@@ -1,4 +1,4 @@
-#!/bin/sh
+#!/sw/bash/bin/sh
 set -e
 WARPIN="d:\prg\WarpIN"
 DLLPATH="d:\prg\emx\dll"

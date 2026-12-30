@@ -1,4 +1,4 @@
-#!/usr/bin/perl -w
+#!/sw/perl/bin/perl -w
 # mailcap to links.cfg converter (aka quick hack)
 # version 1.00 by <grin@tolna.net>
 # Released under GPLv2 or later

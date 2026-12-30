@@ -1,4 +1,4 @@
-#!/bin/sh
+#!/sw/bash/bin/sh
 if [ "$1" = dbg ]; then
 	CFLAGS="-fgnu89-inline -O0 -g -Wall"
 	export CFLAGS

@@ -1,4 +1,4 @@
-#!/bin/sh
+#!/sw/bash/bin/sh
 set -e
 cp ../links-current/links*.nsi ../links-current/certs/links.crt ../links-current/COPYING ../links-current/BRAILLE_HOWTO ../links-current/KEYS ../links-current/README .
 cp ../links-current/linkswin.ico links.ico

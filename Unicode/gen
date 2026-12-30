@@ -1,4 +1,4 @@
-#!/bin/sh
+#!/sw/bash/bin/sh
 set -e
 ./gen-cp
 ./gen-7b
