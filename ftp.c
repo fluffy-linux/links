@@ -83,7 +83,7 @@ void ftp_func(struct connection *c)
 	d = get_url_data(c->url);
 	de = init_str(), del = 0;
 	add_conv_str(&de, &del, d, (int)strcspn(cast_const_char d, POST_CHAR_STRING), -2);
-	bad_url = !!strchr(cast_const_char de, 10);
+	bad_url = !!strchr(de, 10);
 	mem_free(de);
 	if (bad_url) {
 		setcstate(c, S_BAD_URL);
@@ -283,7 +283,7 @@ static struct ftp_connection_info *add_file_cmd_to_str(struct connection *c, int
 	}
 	dd = d;
 	while (*dd == '/') dd++;
-	de = cast_uchar strchr(cast_const_char dd, 0);
+	de = cast_uchar strchr(dd, 0);
 	if (dd == de || de[-1] == '/') {
 		inf->dir = 1;
 		inf->pending_commands = 3;
@@ -353,7 +353,7 @@ static void ftp_send_retr_req(struct connection *c, int state, int we_are_in_roo
 	if (0) {
 		a:add_to_str(&login, &logl, fi->cmdbuf);
 	} else {
-		unsigned char *nl = cast_uchar strchr(cast_const_char fi->cmdbuf, '\n');
+		unsigned char *nl = cast_uchar strchr(fi->cmdbuf, '\n');
 		if (!nl) goto a;
 		nl++;
 		add_bytes_to_str(&login, &logl, fi->cmdbuf, nl - fi->cmdbuf);
@@ -768,7 +768,7 @@ do {								\
 } while (0)
 		A(ftp_head);
 		ud = stracpy(get_url_data(c->url));
-		if (strchr(cast_const_char ud, POST_CHAR)) *strchr(cast_const_char ud, POST_CHAR) = 0;
+		if (strchr(ud, POST_CHAR)) *strchr(ud, POST_CHAR) = 0;
 		s0 = init_str();
 		s0l = 0;
 		add_conv_str(&s0, &s0l, ud, (int)strlen(cast_const_char ud), -1);
