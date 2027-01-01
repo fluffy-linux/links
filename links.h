@@ -2727,6 +2727,9 @@ int get_file_by_term(struct terminal *term, struct cache_entry *ce, unsigned cha
 int get_file(struct object_request *o, unsigned char **start, size_t *len);
 void free_decompressed_data(struct cache_entry *e);
 void add_compress_methods(unsigned char **s, int *l);
+int late_zstd(void);
+int late_bzip2(void);
+int late_lzma(void);
 
 /* session.c */
 

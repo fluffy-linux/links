@@ -14,6 +14,8 @@ static int display_error(struct terminal *term, unsigned char *msg, int *errp)
 	return 1;
 }
 
+#include "late.h"
+
 #ifdef HAVE_ANY_COMPRESSION
 
 static void decoder_memory_init(unsigned char **p, size_t *size, off_t init_length)
@@ -53,6 +55,11 @@ ovf:
 static void decompress_error(struct terminal *term, struct cache_entry *ce, unsigned char *lib, unsigned char *msg, int *errp)
 {
 	unsigned char *u, *server;
+	if (!term) {	/* -dump */
+		if (!errp || !*errp) fprintf(stderr, "%s: %s: %s\n", ce->url, lib, msg);
+		if (errp) *errp = 1;
+		return;
+	}
 	if ((u = parse_http_header(ce->head, cast_uchar "Content-Encoding", NULL))) {
 		mem_free(u);
 		if ((server = get_host_name(ce->url))) {
@@ -355,6 +362,16 @@ static int decode_brotli(struct terminal *term, struct cache_entry *ce, int *err
 
 #ifdef HAVE_ZSTD
 #include <zstd.h>
+#define ZSTD_FUNCTIONS(F) F(ZSTD_createDStream) F(ZSTD_initDStream) F(ZSTD_isError) F(ZSTD_getErrorName) F(ZSTD_getDecompressedSize) F(ZSTD_decompressStream) F(ZSTD_freeDStream) F(ZSTD_versionNumber)
+LATE_LIBRARY(zstd, "Pages compressed with zstd", "libzstd.so.1", ZSTD_FUNCTIONS)
+#define ZSTD_createDStream (*late_ZSTD_createDStream)
+#define ZSTD_initDStream (*late_ZSTD_initDStream)
+#define ZSTD_isError (*late_ZSTD_isError)
+#define ZSTD_getErrorName (*late_ZSTD_getErrorName)
+#define ZSTD_getDecompressedSize (*late_ZSTD_getDecompressedSize)
+#define ZSTD_decompressStream (*late_ZSTD_decompressStream)
+#define ZSTD_freeDStream (*late_ZSTD_freeDStream)
+#define ZSTD_versionNumber (*late_ZSTD_versionNumber)
 static int decode_zstd(struct terminal *term, struct cache_entry *ce, int *errp)
 {
 	ZSTD_DStream *zstd_stream = NULL;
@@ -372,6 +389,10 @@ static int decode_zstd(struct terminal *term, struct cache_entry *ce, int *errp)
 	ZSTD_inBuffer in;
 	ZSTD_outBuffer out;
 
+	if (!late_zstd()) {
+		decompress_error(term, ce, cast_uchar "zstd", cast_uchar dlerror(), errp);
+		return 1;
+	}
 	zstd_stream = ZSTD_createDStream();
 	if (!zstd_stream) {
 mem_error:
@@ -450,6 +471,12 @@ err_ret:
 
 #ifdef HAVE_BZIP2
 #include <bzlib.h>
+#define BZIP2_FUNCTIONS(F) F(BZ2_bzDecompressInit) F(BZ2_bzDecompress) F(BZ2_bzDecompressEnd) F(BZ2_bzlibVersion)
+LATE_LIBRARY(bzip2, "Pages compressed with bzip2", "libbz2.so.1.0", BZIP2_FUNCTIONS)
+#define BZ2_bzDecompressInit (*late_BZ2_bzDecompressInit)
+#define BZ2_bzDecompress (*late_BZ2_bzDecompress)
+#define BZ2_bzDecompressEnd (*late_BZ2_bzDecompressEnd)
+#define BZ2_bzlibVersion (*late_BZ2_bzlibVersion)
 static int decode_bzip2(struct terminal *term, struct cache_entry *ce, int *errp)
 {
 	unsigned char err;
@@ -462,6 +489,10 @@ static int decode_bzip2(struct terminal *term, struct cache_entry *ce, int *errp
 	struct list_head *lf;
 	size_t size;
 
+	if (!late_bzip2()) {
+		decompress_error(term, ce, cast_uchar "bzip2", cast_uchar dlerror(), errp);
+		return 1;
+	}
 	retry_after_memory_error:
 	err = 0;
 	memory_error = 0;
@@ -572,6 +603,12 @@ static int decode_bzip2(struct terminal *term, struct cache_entry *ce, int *errp
 
 #ifdef HAVE_LZMA
 #include <lzma.h>
+#define LZMA_FUNCTIONS(F) F(lzma_auto_decoder) F(lzma_code) F(lzma_end) F(lzma_version_string)
+LATE_LIBRARY(lzma, "Pages compressed with xz and lzma", "liblzma.so.5", LZMA_FUNCTIONS)
+#define lzma_auto_decoder (*late_lzma_auto_decoder)
+#define lzma_code (*late_lzma_code)
+#define lzma_end (*late_lzma_end)
+#define lzma_version_string (*late_lzma_version_string)
 #define internal internal_
 static int decode_lzma(struct terminal *term, struct cache_entry *ce, int *errp)
 {
@@ -585,6 +622,10 @@ static int decode_lzma(struct terminal *term, struct cache_entry *ce, int *errp)
 	struct list_head *lf;
 	size_t size;
 
+	if (!late_lzma()) {
+		decompress_error(term, ce, cast_uchar "lzma", cast_uchar dlerror(), errp);
+		return 1;
+	}
 	retry_after_memory_error:
 	err = 0;
 	memory_error = 0;
@@ -932,7 +973,7 @@ void add_compress_methods(unsigned char **s, int *l)
 	}
 #endif
 #ifdef HAVE_ZSTD
-	{
+	if (late_zstd()) {
 		unsigned zv = ZSTD_versionNumber();
 		if (!cl) cl = 1; else add_to_str(s, l, cast_uchar ", ");
 		add_to_str(s, l, cast_uchar "ZSTD");
@@ -946,7 +987,7 @@ void add_compress_methods(unsigned char **s, int *l)
 	}
 #endif
 #ifdef HAVE_BZIP2
-	{
+	if (late_bzip2()) {
 		unsigned char *b = (unsigned char *)BZ2_bzlibVersion();
 		int bl = (int)strcspn(cast_const_char b, ",");
 		if (!cl) cl = 1; else add_to_str(s, l, cast_uchar ", ");
@@ -957,7 +998,7 @@ void add_compress_methods(unsigned char **s, int *l)
 	}
 #endif
 #ifdef HAVE_LZMA
-	{
+	if (late_lzma()) {
 		if (!cl) cl = 1; else add_to_str(s, l, cast_uchar ", ");
 		add_to_str(s, l, cast_uchar "LZMA");
 		add_to_str(s, l, cast_uchar " (");
