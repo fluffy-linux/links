@@ -58,7 +58,7 @@ static inline int dir_sep(unsigned char x) { return x == '/'; }
 #define FS_UNIX_USERS
 #define SYSTEM_ID SYS_UNIX
 #define SYSTEM_NAME "Unix"
-#define DEFAULT_SHELL "/bin/sh"
+#define DEFAULT_SHELL "sh"
 #define GETSHELL getenv("SHELL")
 #define SHARED_CONFIG_DIR "/etc/"
 #ifdef HAVE_SYS_UN_H

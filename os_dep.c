@@ -1443,6 +1443,23 @@ int exe(unsigned char *path, int fg)
 
 #else
 
+/* system() is called by a library of its own (shell.c): it alone needs a
+   shell, for the programs that show what Links can't, and the OS shell */
+#include "late.h"
+LATE_NOTE(shell, "Run programs", "liblinks-shell.so")
+
+static int run_command(const char *command)
+{
+	int (*f)(const char *);
+	void *lib = dlopen("liblinks-shell.so", RTLD_NOW);
+	if (!lib || !(*(void **)&f = dlsym(lib, "links_system"))) {
+		fprintf(stderr, "Cannot run %s: %s\n", command, dlerror());
+		sleep(3);	/* the screen is Links's again after this */
+		return -1;
+	}
+	return f(command);
+}
+
 /* UNIX */
 int exe(unsigned char *path, int fg)
 {
@@ -1471,7 +1488,7 @@ int exe(unsigned char *path, int fg)
 #ifdef G
 	if (F && drv->exec) return drv->exec(path, fg);
 #endif
-	return system(cast_const_char path);
+	return run_command(cast_const_char path);
 }
 
 #endif
