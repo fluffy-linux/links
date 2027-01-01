@@ -272,12 +272,31 @@ int sh_line;
 
 #ifdef USE_LIBEVENT
 
+/* Without it links waits by select(), as with -no-libevent. */
+#include "late.h"
+#define LIBEVENT_FUNCTIONS(F) F(event_get_struct_event_size) F(event_set) F(event_base_set) F(event_add) F(event_del) F(event_config_new) F(event_config_set_flag) F(event_config_free) F(event_base_new_with_config) F(event_base_free) F(event_base_loop) F(event_base_get_method) F(event_get_version) F(event_reinit)
+LATE_LIBRARY(libevent, "Wait for many connections by epoll", "libevent_core-2.1.so.7", LIBEVENT_FUNCTIONS)
+#define event_get_struct_event_size (*late_event_get_struct_event_size)
+#define event_set (*late_event_set)
+#define event_base_set (*late_event_base_set)
+#define event_add (*late_event_add)
+#define event_del (*late_event_del)
+#define event_config_new (*late_event_config_new)
+#define event_config_set_flag (*late_event_config_set_flag)
+#define event_config_free (*late_event_config_free)
+#define event_base_new_with_config (*late_event_base_new_with_config)
+#define event_base_free (*late_event_base_free)
+#define event_base_loop (*late_event_base_loop)
+#define event_base_get_method (*late_event_base_get_method)
+#define event_get_version (*late_event_get_version)
+#define event_reinit (*late_event_reinit)
+
 static int event_enabled = 0;
 
 #ifndef HAVE_EVENT_GET_STRUCT_EVENT_SIZE
 #define sizeof_struct_event		sizeof(struct event)
 #else
-#define sizeof_struct_event		(event_get_struct_event_size())
+#define sizeof_struct_event		(late_libevent() ? event_get_struct_event_size() : 0)
 #endif
 
 static inline struct event *timer_event(struct timer *tm)
@@ -380,7 +399,7 @@ static void enable_libevent(void)
 	struct timer *tm;
 	struct list_head *ltm;
 
-	if (disable_libevent)
+	if (disable_libevent || !late_libevent())
 		return;
 
 #if !defined(NO_FORK_ON_EXIT) && defined(HAVE_KQUEUE) && !defined(HAVE_EVENT_REINIT)
@@ -466,6 +485,8 @@ void add_event_string(unsigned char **s, int *l, struct terminal *term)
 #endif
 		add_to_str(s, l, get_text_translation(TEXT_(T_SELECT_SYSCALL), term));
 #ifdef USE_LIBEVENT
+	if (!late_libevent())
+		return;
 	if (!event_enabled)
 		add_to_str(s, l, cast_uchar " (");
 #ifdef HAVE_LIBEVENT
